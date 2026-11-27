@@ -1,0 +1,37 @@
+{
+  "campana": "principal",
+  "python": "3.13.18",
+  "implementacion": "CPython",
+  "sistema": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+  "procesador": "x86_64",
+  "cpus": 4,
+  "fecha": "2026-11-25 22:41:25",
+  "semillas": [
+    11,
+    22,
+    33,
+    44,
+    55
+  ],
+  "repeticiones_tiempo": 3,
+  "parametros": {
+    "k": [
+      8,
+      8,
+      8,
+      8,
+      8
+    ],
+    "n": 100,
+    "n_reserva": 87,
+    "B_cuaderno": 10000,
+    "B_amplio": "8C",
+    "n0": 2,
+    "m_local": "n",
+    "limite_pasadas": 10,
+    "p_restringir": 0.55,
+    "peso_preferida": 4
+  },
+  "medida": "tiempo transcurrido (reloj de pared) con time.perf_counter; ejecución en CPU, sin GPU",
+  "matplotlib": "3.11.2"
+}

@@ -1,0 +1,77 @@
+seccion_pdf,escenario,C,n,metodo,magnitud,tipo,valor_pdf,valor_corrida_nueva,coincide
+11.2,variar_n,144,150,Exhaustiva,consultas,conteo,21600,21600.0,sí
+11.2,variar_n,144,150,Exhaustiva,precision_n,datos,0.3827,0.382667,sí
+11.2,variar_n,144,150,Exhaustiva,precision_reserva,datos,0.422,0.422,sí
+11.2,variar_n,144,150,Exhaustiva,tiempo_s,tiempo,0.015,0.005848,no aplica (depende de la máquina)
+11.2,variar_n,144,150,Con poda,consultas,datos,3840,3840.0,sí
+11.2,variar_n,144,150,Con poda,precision_n,datos,0.3827,0.382667,sí
+11.2,variar_n,144,150,Con poda,precision_reserva,datos,0.422,0.422,sí
+11.2,variar_n,144,150,Con poda,tiempo_s,tiempo,0.00241,0.001263,no aplica (depende de la máquina)
+11.2,variar_n,144,150,Uniforme,consultas,conteo,1152,1152.0,sí
+11.2,variar_n,144,150,Uniforme,precision_n,datos,0.2373,0.237333,sí
+11.2,variar_n,144,150,Uniforme,precision_reserva,datos,0.228,0.228,sí
+11.2,variar_n,144,150,Uniforme,tiempo_s,tiempo,0.00087,0.000467,no aplica (depende de la máquina)
+11.2,variar_n,144,150,Rondas,consultas,conteo,1024,1024.0,sí
+11.2,variar_n,144,150,Rondas,precision_n,datos,0.3827,0.382667,sí
+11.2,variar_n,144,150,Rondas,precision_reserva,datos,0.422,0.422,sí
+11.2,variar_n,144,150,Rondas,tiempo_s,tiempo,0.00098,0.001011,no aplica (depende de la máquina)
+11.2,variar_n,144,150,Local,consultas,datos,116.8,116.8,sí
+11.2,variar_n,144,150,Local,precision_n,datos,0.1947,0.194667,sí
+11.2,variar_n,144,150,Local,precision_reserva,datos,0.194,0.194,sí
+11.2,variar_n,144,150,Local,tiempo_s,tiempo,0.00013,9.4e-05,no aplica (depende de la máquina)
+11.2,variar_n,144,150,Con poda,revisiones_reglas_cota,datos,2741.4,2741.4,sí
+11.3,variar_n,144,25,Exhaustiva,consultas,conteo,3600,3600.0,sí
+11.3,variar_n,144,25,Exhaustiva,tiempo_s,tiempo,0.00277,0.00107,no aplica (depende de la máquina)
+11.3,variar_n,144,25,Con poda,consultas,datos,820,820.0,sí
+11.3,variar_n,144,25,Con poda,revisiones_reglas_cota,datos,458.6,458.6,sí
+11.3,variar_n,144,25,Con poda,tiempo_s,tiempo,0.00056,0.000303,no aplica (depende de la máquina)
+11.3,variar_n,144,50,Exhaustiva,consultas,conteo,7200,7200.0,sí
+11.3,variar_n,144,50,Exhaustiva,tiempo_s,tiempo,0.0052,0.001908,no aplica (depende de la máquina)
+11.3,variar_n,144,50,Con poda,consultas,datos,1360,1360.0,sí
+11.3,variar_n,144,50,Con poda,revisiones_reglas_cota,datos,875.8,875.8,sí
+11.3,variar_n,144,50,Con poda,tiempo_s,tiempo,0.00086,0.000448,no aplica (depende de la máquina)
+11.3,variar_n,144,100,Exhaustiva,consultas,conteo,14400,14400.0,sí
+11.3,variar_n,144,100,Exhaustiva,tiempo_s,tiempo,0.01277,0.003865,no aplica (depende de la máquina)
+11.3,variar_n,144,100,Con poda,consultas,datos,2400,2400.0,sí
+11.3,variar_n,144,100,Con poda,revisiones_reglas_cota,datos,1790.6,1790.6,sí
+11.3,variar_n,144,100,Con poda,tiempo_s,tiempo,0.00164,0.0008,no aplica (depende de la máquina)
+11.3,variar_n,144,150,Exhaustiva,consultas,conteo,21600,21600.0,sí
+11.3,variar_n,144,150,Exhaustiva,tiempo_s,tiempo,0.015,0.005848,no aplica (depende de la máquina)
+11.3,variar_n,144,150,Con poda,consultas,datos,3840,3840.0,sí
+11.3,variar_n,144,150,Con poda,revisiones_reglas_cota,datos,2741.4,2741.4,sí
+11.3,variar_n,144,150,Con poda,tiempo_s,tiempo,0.00241,0.001263,no aplica (depende de la máquina)
+11.3,variar_n,144,300,Exhaustiva,consultas,conteo,43200,43200.0,sí
+11.3,variar_n,144,300,Exhaustiva,tiempo_s,tiempo,0.03034,0.011576,no aplica (depende de la máquina)
+11.3,variar_n,144,300,Con poda,consultas,datos,7440,7440.0,sí
+11.3,variar_n,144,300,Con poda,revisiones_reglas_cota,datos,5355.4,5355.4,sí
+11.3,variar_n,144,300,Con poda,tiempo_s,tiempo,0.00463,0.002426,no aplica (depende de la máquina)
+11.4,variar_C,32,150,Exhaustiva,consultas,conteo,4800,4800.0,sí
+11.4,variar_C,32,150,Exhaustiva,tiempo_s,tiempo,0.00283,0.001271,no aplica (depende de la máquina)
+11.4,variar_C,72,150,Exhaustiva,consultas,conteo,10800,10800.0,sí
+11.4,variar_C,72,150,Exhaustiva,tiempo_s,tiempo,0.00664,0.002809,no aplica (depende de la máquina)
+11.4,variar_C,144,150,Exhaustiva,consultas,conteo,21600,21600.0,sí
+11.4,variar_C,144,150,Exhaustiva,tiempo_s,tiempo,0.01306,0.005782,no aplica (depende de la máquina)
+11.4,variar_C,324,150,Exhaustiva,consultas,conteo,48600,48600.0,sí
+11.4,variar_C,324,150,Exhaustiva,tiempo_s,tiempo,0.03187,0.01248,no aplica (depende de la máquina)
+11.4,variar_C,1024,150,Exhaustiva,consultas,conteo,153600,153600.0,sí
+11.4,variar_C,1024,150,Exhaustiva,tiempo_s,tiempo,0.10742,0.038796,no aplica (depende de la máquina)
+11.4,variar_C,72,150,Rondas,brecha,datos,0.032,0.032,sí
+11.4,temperatura,432,150,Exhaustiva,consultas,conteo,64800,64800.0,sí
+11.4,temperatura,432,150,Exhaustiva,precision_n,datos,0.3173,0.317333,sí
+11.4,temperatura,432,150,Con poda,consultas,datos,4320,4320.0,sí
+11.4,temperatura,432,150,Con poda,revisiones_reglas_cota,datos,4458.8,4458.8,sí
+11.4,temperatura,432,150,Con poda,precision_n,datos,0.3173,0.317333,sí
+11.4,temperatura,432,150,Uniforme,consultas,conteo,3456,3456.0,sí
+11.4,temperatura,432,150,Uniforme,precision_n,datos,0.2213,0.221333,sí
+11.4,temperatura,432,150,Rondas,consultas,conteo,3040,3040.0,sí
+11.4,temperatura,432,150,Rondas,precision_n,datos,0.3,0.3,sí
+11.4,temperatura,432,150,Local,consultas,datos,153.6,153.6,sí
+11.4,temperatura,432,150,Local,precision_n,datos,0.168,0.168,sí
+11.4,C3840,3840,150,Exhaustiva,consultas,conteo,576000,576000.0,sí
+11.4,C3840,3840,150,Exhaustiva,precision_n,datos,0.1893,0.189333,sí
+11.4,C3840,3840,150,Con poda,consultas,datos,83700,83700.0,sí
+11.4,C3840,3840,150,Con poda,revisiones_reglas_cota,datos,14394,14394.0,sí
+11.4,C3840,3840,150,Uniforme,consultas,conteo,30720,30720.0,sí
+11.4,C3840,3840,150,Uniforme,precision_n,datos,0.104,0.104,sí
+11.4,C3840,3840,150,Rondas,consultas,conteo,30720,30720.0,sí
+11.4,C3840,3840,150,Rondas,precision_n,datos,0.1733,0.173333,sí
