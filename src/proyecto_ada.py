@@ -591,12 +591,14 @@ def evaluar_reserva(config, reserva):
 
 def correr_caso(escenario, k, n, semilla, B, metodos=METODOS_8C, n0=N0_RONDAS,
                 m_local=None, limite_pasadas=LIMITE_PASADAS, n_reserva=N_RESERVA,
-                repeticiones=REPETICIONES_TIEMPO, cache_referencia=None):
+                repeticiones=REPETICIONES_TIEMPO, cache_referencia=None, *,
+                reutilizar_referencia_medida=False):
     """Corre los métodos pedidos sobre una instancia y devuelve una fila por método.
 
     La referencia exhaustiva se calcula una vez por (k, n, semilla, n_reserva) y
-    se comparte (cache_referencia). Solo se cronometra si «Exhaustiva» está en
-    `metodos`.
+    se comparte (cache_referencia). Por defecto, al pedir «Exhaustiva» se repite
+    su medición. La demostración puede reutilizarla para la misma instancia
+    cuando pide un solo cronometraje.
     """
     if n <= 0:
         raise ValueError("n debe ser positivo: la precisión sobre 0 preguntas no está definida")
@@ -604,7 +606,9 @@ def correr_caso(escenario, k, n, semilla, B, metodos=METODOS_8C, n0=N0_RONDAS,
     C = producto(k)
     cache = cache_referencia if cache_referencia is not None else {}
     clave = (k, n, semilla, n_reserva)
-    if "Exhaustiva" in metodos or clave not in cache:
+    medir_exhaustiva = "Exhaustiva" in metodos and (
+        not reutilizar_referencia_medida or repeticiones != 1)
+    if clave not in cache or medir_exhaustiva:
         reps = repeticiones if "Exhaustiva" in metodos else 1
         (ref, tabla), t_ref = cronometrar(lambda: exhaustiva(k, busqueda), reps)
         ref.extra["m_c"] = _resumen_mc(ref)
