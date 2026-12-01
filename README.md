@@ -36,7 +36,7 @@ python -B pruebas/probar_heuristicas_oraculo.py
 python -B scripts/generar_cuaderno.py --verificar
 ```
 
-La primera prueba ejecuta 74 comprobaciones. La segunda compara las dos heurísticas del cuaderno con el simulador en cinco semillas. El tercer comando regenera el cuaderno y comprueba que su código coincide byte a byte con los archivos del repositorio.
+La primera prueba ejecuta 74 comprobaciones. La segunda compara las dos heurísticas del cuaderno con el simulador en cinco semillas. El tercer comando comprueba el cuaderno y ejecuta las 74 comprobaciones sobre la copia integrada del código. Si editas el generador o alguno de los archivos que integra, regenera el cuaderno con `python -B scripts/generar_cuaderno.py` antes de verificarlo.
 
 Para repetir ambas campañas y regenerar sus CSV, figuras y tablas, ejecuta lo siguiente. Las nuevas mediciones se escriben sobre los resultados de la copia de trabajo.
 
@@ -51,8 +51,12 @@ En Bash también puedes ejecutar `bash scripts/reproducir.sh`. El argumento `--s
 
 ## Cuadernos en Google Colab
 
-- **Simulación en CPU.** Descarga [Proyecto_ADA_Colab.ipynb](notebooks/Proyecto_ADA_Colab.ipynb), súbelo a Colab y ejecuta las celdas en orden. El cuaderno reconstruye el código, corre las pruebas y genera las figuras.
+- **Preparar el entorno.** Descarga [Proyecto_ADA_Colab.ipynb](notebooks/Proyecto_ADA_Colab.ipynb) y súbelo en [Google Colab](https://colab.research.google.com/) desde **Archivo → Subir cuaderno**. Deja el acelerador de hardware en **Ninguno** y ejecuta la celda de preparación una vez por sesión. El cuaderno trae el código del simulador integrado.
+- **Demostración en vivo.** Edita el formulario y ejecuta esa misma celda. Para comparar el efecto del presupuesto, prueba `B = 576` y luego `B = 1152` con `n = 100`, semilla `11`, espacio `2,2,3,3,4` (144 configuraciones) y métodos `Local, Rondas muestra`. Para usar 50 instancias cambia `n` a `50`. Escribe un nombre solo o varios separados por comas. Debajo del formulario aparecen la tabla y las gráficas de la ejecución. Cada heurística tiene su propio límite B. La referencia exhaustiva compartida se reutiliza si la instancia sigue siendo la misma.
+- **Reproducir los experimentos del informe.** **Ejecutar todas** prepara el entorno, muestra la demostración y deja disponible el botón de reproducción. Pulsa **Ejecutar ambas campañas** para generar las seis figuras, los CSV, las tablas y el cotejo histórico en el directorio temporal de la sesión. La reproducción toma varios minutos en CPU.
 - **Oráculo del curso en GPU.** Abre el [cuaderno del curso](https://github.com/JuManoel/ADA-2026-2-GP01/blob/4d8358dd7df9f73710d80e0367ed7d95b54208c5/proyecto_oraculo.ipynb) con una GPU T4. Ejecuta las celdas 1 a 3 y sigue el aviso de reinicio de la primera celda. En la celda 4 pega [heuristicas_oraculo.py](src/heuristicas_oraculo.py) y elige `METODO = "local"` o `METODO = "rondas"`. Después continúa con la validación y la exportación que ofrece el cuaderno del curso. La ejecución con el modelo real y la exportación oficial siguen pendientes de verificación.
+
+En una sesión limpia de Jupyter local con Windows 11, CPU Intel Core i5-12450H, Python 3.13.3 y Matplotlib 3.10.9, el caso inicial tardó 0,010 s en calcularse y 0,280 s en completar la celda con ambas gráficas. Con `B = 1152` y la referencia reutilizada, la celda tardó 0,235 s. La demostración usa un cronometraje por método y las campañas conservan la mediana de tres cronometrajes.
 
 ## Archivos de la entrega
 
