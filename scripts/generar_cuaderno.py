@@ -1,116 +1,212 @@
 #!/usr/bin/env python3
-"""Construye Proyecto_ADA_Colab.ipynb a partir de los archivos .py del proyecto.
+"""Genera el cuaderno autónomo y verifica que coincida con sus fuentes."""
 
-El cuaderno escribe en Colab los MISMOS archivos (celdas %%writefile) y luego
-los ejecuta, de modo que script y cuaderno no pueden divergir. Con --verificar
-se extraen las celdas del cuaderno, se comparan byte a byte con los .py y se
-ejecuta validar.py desde esa copia.
-"""
-
+import argparse
+import ast
+import base64
 import hashlib
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from textwrap import wrap
 
 BASE = Path(__file__).resolve().parents[1]
 ARCHIVOS = ("src/proyecto_ada.py", "pruebas/validar.py", "src/tablas_informe.py",
-            "src/heuristicas_oraculo.py", "pruebas/probar_heuristicas_oraculo.py")
+            "src/heuristicas_oraculo.py", "pruebas/probar_heuristicas_oraculo.py",
+            "src/demostracion_colab.py")
 CUADERNO = BASE / "notebooks" / "Proyecto_ADA_Colab.ipynb"
 
+PREPARACION = """\
+# @title Preparar el entorno en CPU {{ display-mode: "form" }}
+import base64
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from importlib.util import find_spec
 
-def celda_md(texto):
-    return {"cell_type": "markdown", "metadata": {}, "source": texto.splitlines(keepends=True)}
+if find_spec("matplotlib") is None:
+    subprocess.run([sys.executable, "-m", "pip", "install", "matplotlib==3.10.9"], check=True)
+get_ipython().run_line_magic("matplotlib", "inline")
+
+if "ada_temporal" not in globals():
+    ada_temporal = tempfile.TemporaryDirectory(prefix="proyecto-ada-")
+RUTA_ADA = Path(ada_temporal.name)
+
+# Copia de los archivos del repositorio, integrada por el generador del cuaderno.
+FUENTES = (
+{paquete}
+)
+for nombre, fuente in json.loads(base64.b64decode(FUENTES)).items():
+    ruta = RUTA_ADA / nombre
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text(fuente, encoding="utf-8", newline="\\n")
+
+if str(RUTA_ADA / "src") not in sys.path:
+    sys.path.insert(0, str(RUTA_ADA / "src"))
+from demostracion_colab import mostrar_demo
+
+cache_demo = {{}}
+print("Entorno listo. Ejecuta la celda de Demostración en vivo.")
+"""
+
+FORMULARIO = """\
+# @title Demostración en vivo { display-mode: "form" }
+B = "576" # @param {type:"string"}
+n = "100" # @param {type:"string"}
+semilla = "11" # @param {type:"string"}
+espacio = "2,2,3,3,4" # @param {type:"string"}
+metodos = "Local, Rondas muestra" # @param {type:"string"}
+
+from IPython.display import clear_output
+
+clear_output(wait=False)
+if "mostrar_demo" in globals():
+    mostrar_demo(B, n, semilla, espacio, metodos, cache_demo)
+else:
+    print("Ejecuta primero la celda Preparar el entorno.")
+"""
+
+REPRODUCCION = """\
+# @title Mostrar el botón de reproducción { display-mode: "form" }
+import os
+
+from IPython.display import Image, display
+from ipywidgets import Button, Output
+
+boton_campanas = Button(description="Ejecutar ambas campañas", icon="play",
+                        layout={"width": "auto"})
+salida_campanas = Output()
+
+def reproducir_informe(boton):
+    boton.disabled = True
+    try:
+        with salida_campanas:
+            salida_campanas.clear_output(wait=True)
+            resultados = RUTA_ADA / "reproduccion" / "resultados"
+            tablas = RUTA_ADA / "reproduccion" / "tablas"
+            for argumentos in (
+                ("src/proyecto_ada.py", resultados),
+                ("src/proyecto_ada.py", resultados / "anterior", "anterior"),
+                ("src/tablas_informe.py", resultados, tablas),
+            ):
+                print(f"Ejecutando {argumentos[0]} ({argumentos[1]})…", flush=True)
+                proceso = subprocess.run([sys.executable, *argumentos], cwd=RUTA_ADA,
+                                         capture_output=True, text=True, encoding="utf-8",
+                                         env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                print(proceso.stdout)
+                if proceso.returncode:
+                    print(proceso.stderr)
+                    return
+            print(f"Cotejo histórico: {resultados / 'anterior' / 'cotejo_pdf.csv'}")
+            print(f"Tablas: {tablas}")
+            for ruta in sorted(resultados.glob("fig[1-6]_*.png")):
+                display(Image(filename=str(ruta), width=760))
+    finally:
+        boton.disabled = False
+
+boton_campanas.on_click(reproducir_informe)
+display(boton_campanas, salida_campanas)
+"""
 
 
-def celda_codigo(texto):
-    return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [],
+def celda_md(texto, id_celda):
+    return {"id": id_celda, "cell_type": "markdown", "metadata": {},
             "source": texto.splitlines(keepends=True)}
 
 
+def celda_codigo(texto, id_celda):
+    return {"id": id_celda, "cell_type": "code", "metadata": {}, "execution_count": None,
+            "outputs": [], "source": texto.splitlines(keepends=True)}
+
+
 def construir():
-    celdas = [celda_md(
-        "# Búsqueda de configuraciones de prompts bajo presupuesto limitado\n"
-        "Análisis y Diseño de Algoritmos, UNAL 2026-2.\n\n"
-        "Estructura del repositorio del curso (Proyecto Oráculo): 5 ranuras x 8 opciones\n"
-        "(C = 32 768), 100 instancias de búsqueda y 87 de validación. Las respuestas se\n"
-        "**simulan** (no requiere GPU). Para el oráculo real use `src/heuristicas_oraculo.py`\n"
-        "en la celda 4 del cuaderno del curso.\n\n"
-        "Ejecute las celdas en orden. Las celdas `%%writefile` crean exactamente los mismos\n"
-        "archivos `.py` del proyecto; después se valida, se corren los experimentos y se\n"
-        "muestran las figuras. Si falta Matplotlib, ejecute `%pip install matplotlib==3.10.9` "
-        "en una celda antes de la campaña.\n"),
-        celda_codigo("from pathlib import Path\n"
-                     "import subprocess\n"
-                     "import sys\n"
-                     "Path('src').mkdir(exist_ok=True)\n"
-                     "Path('pruebas').mkdir(exist_ok=True)\n")]
-    for nombre in ARCHIVOS:
-        contenido = (BASE / nombre).read_text(encoding="utf-8")
-        celdas.append(celda_md(f"## `{nombre}`\n"))
-        celdas.append(celda_codigo(f"%%writefile {nombre}\n" + contenido))
-    celdas += [
-        celda_md("## Validación (debe terminar con 74/74) y prueba de la celda del oráculo\n"),
-        celda_codigo("subprocess.run([sys.executable, 'pruebas/validar.py'], check=True)\n"
-                     "subprocess.run([sys.executable, 'pruebas/probar_heuristicas_oraculo.py'], check=True)\n"),
-        celda_md("## Experimentos de la campaña principal y del cotejo histórico\n"),
-        celda_codigo("subprocess.run([sys.executable, 'src/proyecto_ada.py', 'resultados'], check=True)\n"
-                     "subprocess.run([sys.executable, 'src/proyecto_ada.py', 'resultados/anterior', 'anterior'], check=True)\n"
-                     "subprocess.run([sys.executable, 'src/tablas_informe.py', 'resultados', 'informe/fuente/tablas'], check=True)\n"),
-        celda_md("## Resumen y figuras\n"),
-        celda_codigo(
-            "import csv, glob\n"
-            "from IPython.display import Image, display\n"
-            "filas = list(csv.DictReader(open('resultados/resumen_promedios.csv', encoding='utf-8')))\n"
-            "for f in filas:\n"
-            "    if f['escenario'] in ('variar_n', 'cuaderno') and f['n'] == '100':\n"
-            "        if f['precision_n'] == '':\n"
-            "            print(f\"{f['escenario']:9s} {f['metodo']:15s} sin ganador\")\n"
-            "            continue\n"
-            "        print(f\"{f['escenario']:9s} {f['metodo']:15s} B={f['B_heuristicas']:>7s} \"\n"
-            "              f\"consultas={float(f['consultas']):10.1f} prec_n={float(f['precision_n']):.4f} \"\n"
-            "              f\"validacion={float(f['precision_reserva']):.3f}\")\n"
-            "for ruta in sorted(glob.glob('resultados/fig*.png')):\n"
-            "    display(Image(ruta, width=650))\n"),
+    fuentes = {nombre: (BASE / nombre).read_bytes().decode("utf-8") for nombre in ARCHIVOS}
+    contenido = json.dumps(fuentes, ensure_ascii=False).encode("utf-8")
+    paquete = "\n".join(f'    "{linea}"' for linea in wrap(base64.b64encode(contenido).decode(), 96))
+    preparacion = PREPARACION.format(paquete=paquete)
+    celdas = [
+        celda_md(
+            "# Búsqueda de configuraciones de prompts bajo presupuesto limitado\n"
+            "Análisis y Diseño de Algoritmos · UNAL 2026-2\n\n"
+            "Este cuaderno usa el oráculo sintético y funciona en CPU. "
+            "Puedes subir el archivo `.ipynb` directamente a Colab.\n",
+            "portada"),
+        celda_md(
+            "## Preparar el entorno\n"
+            "Ejecuta esta celda una vez por sesión. Prepara el simulador a partir del código "
+            "integrado en el cuaderno.\n",
+            "preparar"),
+        celda_codigo(preparacion, "entorno"),
+        celda_md(
+            "## Demostración en vivo\n"
+            "Cambia los campos y ejecuta esta misma celda. La tabla y las gráficas se generan "
+            "debajo del formulario.\n\n"
+            "- **B** fija el máximo de consultas nuevas por heurística.\n"
+            "- **n** elige cuántas instancias se usan para la búsqueda.\n"
+            "- **semilla** fija la generación de las instancias y los sorteos de los métodos.\n"
+            "- **espacio** indica las opciones por ranura, de 1 a 8, en orden Rol, Estrategia, "
+            "Formato, Estilo y Cierre. Su producto es el número total de configuraciones **C**.\n"
+            "- **metodos** permite escoger uno o varios de estos nombres separados por comas. "
+            "Exhaustiva, Con poda, Uniforme, Rondas, Rondas muestra, Aleatoria y Local.\n\n"
+            "En la tabla, las opciones de cada configuración se numeran desde cero. "
+            "Para ver el efecto del presupuesto, compara el caso inicial con **B = 1152** "
+            "sin cambiar los demás campos.\n",
+            "demostracion"),
+        celda_codigo(FORMULARIO, "formulario"),
+        celda_md(
+            "## Reproducir los experimentos del informe\n"
+            "Ejecuta la celda para mostrar el botón **Ejecutar ambas campañas**. Pulsa el "
+            "botón para correr la campaña principal y el cotejo histórico con los parámetros "
+            "del informe. La corrida puede tomar varios minutos en CPU y produce CSV, tablas "
+            "y las seis figuras del informe en el directorio temporal de esta sesión.\n",
+            "experimentos"),
+        celda_codigo(REPRODUCCION, "campanas"),
     ]
-    for indice, celda in enumerate(celdas):
-        celda["id"] = f"ada-{indice:02d}"
-    cuaderno = {"cells": celdas, "metadata": {
+    return {"cells": celdas, "metadata": {
         "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
         "language_info": {"name": "python"}, "colab": {"provenance": []}},
         "nbformat": 4, "nbformat_minor": 5}
-    with CUADERNO.open("w", encoding="utf-8", newline="\n") as fh:
-        json.dump(cuaderno, fh, ensure_ascii=False, indent=1)
-    print("Escrito", CUADERNO)
 
 
-def verificar():
+def verificar(esperado):
     cuaderno = json.loads(CUADERNO.read_text(encoding="utf-8"))
+    if cuaderno != esperado:
+        sys.exit("El cuaderno está desactualizado. Ejecuta scripts/generar_cuaderno.py para regenerarlo.")
+
+    preparacion = next(celda for celda in cuaderno["cells"] if celda["id"] == "entorno")
+    arbol = ast.parse("".join(preparacion["source"]))
+    paquete = next(nodo.value for nodo in arbol.body if isinstance(nodo, ast.Assign)
+                   and isinstance(nodo.targets[0], ast.Name) and nodo.targets[0].id == "FUENTES")
+    fuentes = json.loads(base64.b64decode(ast.literal_eval(paquete)))
     with tempfile.TemporaryDirectory() as tmp:
-        temporal = Path(tmp)
-        for celda in cuaderno["cells"]:
-            texto = "".join(celda["source"])
-            if celda["cell_type"] == "code" and texto.startswith("%%writefile "):
-                primera, _, cuerpo = texto.partition("\n")
-                nombre = primera.split()[1]
-                ruta = temporal / nombre
-                ruta.parent.mkdir(exist_ok=True)
-                ruta.write_text(cuerpo, encoding="utf-8", newline="\n")
         for nombre in ARCHIVOS:
-            a = hashlib.sha256((BASE / nombre).read_bytes()).hexdigest()
-            b = hashlib.sha256((temporal / nombre).read_bytes()).hexdigest()
-            print(f"{nombre}: {'idéntico' if a == b else 'DIFERENTE'} ({a[:12]})")
-            if a != b:
-                sys.exit(1)
-        salida = subprocess.run([sys.executable, "-I", str(temporal / "pruebas" / "validar.py")],
-                                capture_output=True, text=True, cwd=tmp)
+            contenido = fuentes[nombre].encode("utf-8")
+            if contenido != (BASE / nombre).read_bytes():
+                sys.exit(f"{nombre}: DIFERENTE")
+            ruta = Path(tmp) / nombre
+            ruta.parent.mkdir(parents=True, exist_ok=True)
+            ruta.write_bytes(contenido)
+            print(f"{nombre}: idéntico ({hashlib.sha256(contenido).hexdigest()[:12]})")
+        salida = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", "pruebas/validar.py"],
+                                capture_output=True, encoding="utf-8", cwd=tmp)
+        if salida.returncode:
+            sys.exit(salida.stdout + salida.stderr)
         print("validar.py desde el cuaderno:", salida.stdout.strip().splitlines()[-1])
-        if salida.returncode != 0:
-            sys.exit(1)
 
 
 if __name__ == "__main__":
-    construir()
-    if "--verificar" in sys.argv:
-        verificar()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verificar", action="store_true",
+                        help="comprueba el cuaderno existente y prueba su copia integrada")
+    opciones = parser.parse_args()
+    cuaderno = construir()
+    if opciones.verificar:
+        verificar(cuaderno)
+    else:
+        CUADERNO.write_text(json.dumps(cuaderno, ensure_ascii=False, indent=1) + "\n",
+                           encoding="utf-8", newline="\n")
+        print("Escrito", CUADERNO)
