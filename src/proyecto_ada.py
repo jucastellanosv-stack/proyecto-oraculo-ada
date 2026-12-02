@@ -821,7 +821,7 @@ def resumir(filas):
 
 def escribir_csv(ruta, filas):
     with open(ruta, "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(filas[0].keys()))
+        w = csv.DictWriter(fh, fieldnames=list(filas[0].keys()), lineterminator="\n")
         w.writeheader()
         w.writerows(filas)
 

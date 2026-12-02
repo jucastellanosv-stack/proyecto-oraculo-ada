@@ -16,6 +16,7 @@ Pasos:
 """
 
 import argparse
+import os
 from pathlib import Path
 import re
 import shutil
@@ -134,11 +135,15 @@ def compilar():
     if shutil.which("latexmk") is None or shutil.which("pdflatex") is None:
         sys.exit("Falta LaTeX: instale TeX Live con latexmk, texlive-latex-extra, "
                  "texlive-lang-spanish y texlive-science. El PDF existente no se modificó.")
+    # Fecha fija en los metadatos del PDF para que dos compilaciones de la misma fuente
+    # produzcan el mismo archivo byte a byte (pdfTeX respeta SOURCE_DATE_EPOCH).
+    entorno = {**os.environ, "SOURCE_DATE_EPOCH": os.environ.get("SOURCE_DATE_EPOCH", "1796169600"),
+               "FORCE_SOURCE_DATE": "1"}
     with tempfile.TemporaryDirectory(prefix="informe-") as carpeta:
         proceso = subprocess.run(
             ["latexmk", "-pdf", "-interaction=nonstopmode", "-halt-on-error",
              f"-outdir={carpeta}", "informe.tex"],
-            cwd=INFORME, capture_output=True, text=True, errors="replace")
+            cwd=INFORME, capture_output=True, text=True, errors="replace", env=entorno)
         registro = Path(carpeta) / "informe.log"
         if registro.exists():
             shutil.copyfile(registro, INFORME / "informe.log")
