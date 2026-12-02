@@ -71,45 +71,39 @@ else:
 """
 
 REPRODUCCION = """\
-# @title Mostrar el botón de reproducción { display-mode: "form" }
-import os
+# @title Reproducir los experimentos { display-mode: "form" }
+ejecutar_campanas = False  # @param {type:"boolean"}
 
-from IPython.display import Image, display
-from ipywidgets import Button, Output
+import shutil
+from IPython.display import HTML, Image, display
 
-boton_campanas = Button(description="Ejecutar ambas campañas", icon="play",
-                        layout={"width": "auto"})
-salida_campanas = Output()
-
-def reproducir_informe(boton):
-    boton.disabled = True
+def reproducir_informe():
+    carpeta = RUTA_ADA / "reproduccion"
+    resultados = carpeta / "resultados"
+    tablas = carpeta / "tablas"
+    for argumentos in (
+        ("src/proyecto_ada.py", resultados),
+        ("src/proyecto_ada.py", resultados / "anterior", "anterior"),
+        ("src/tablas_informe.py", resultados, tablas),
+    ):
+        print(f"Ejecutando {argumentos[0]}…", flush=True)
+        subprocess.run([sys.executable, *argumentos], cwd=RUTA_ADA, check=True)
+    for ruta in sorted(resultados.glob("fig[1-6]_*.png")):
+        display(Image(filename=str(ruta), width=760))
+    archivo = Path(shutil.make_archive(str(RUTA_ADA / "campanas"), "zip", carpeta))
+    print(f"Archivo de las campañas: {archivo}")
     try:
-        with salida_campanas:
-            salida_campanas.clear_output(wait=True)
-            resultados = RUTA_ADA / "reproduccion" / "resultados"
-            tablas = RUTA_ADA / "reproduccion" / "tablas"
-            for argumentos in (
-                ("src/proyecto_ada.py", resultados),
-                ("src/proyecto_ada.py", resultados / "anterior", "anterior"),
-                ("src/tablas_informe.py", resultados, tablas),
-            ):
-                print(f"Ejecutando {argumentos[0]} ({argumentos[1]})…", flush=True)
-                proceso = subprocess.run([sys.executable, *argumentos], cwd=RUTA_ADA,
-                                         capture_output=True, text=True, encoding="utf-8",
-                                         env={**os.environ, "PYTHONIOENCODING": "utf-8"})
-                print(proceso.stdout)
-                if proceso.returncode:
-                    print(proceso.stderr)
-                    return
-            print(f"Cotejo histórico: {resultados / 'anterior' / 'cotejo_pdf.csv'}")
-            print(f"Tablas: {tablas}")
-            for ruta in sorted(resultados.glob("fig[1-6]_*.png")):
-                display(Image(filename=str(ruta), width=760))
-    finally:
-        boton.disabled = False
+        from google.colab import files
+    except ImportError:
+        datos = base64.b64encode(archivo.read_bytes()).decode()
+        display(HTML(f'<a download="campanas.zip" href="data:application/zip;base64,{datos}">Descargar campañas</a>'))
+    else:
+        files.download(str(archivo))
 
-boton_campanas.on_click(reproducir_informe)
-display(boton_campanas, salida_campanas)
+if ejecutar_campanas:
+    reproducir_informe()
+else:
+    print("Marca ejecutar_campanas y ejecuta esta celda para reproducir el informe.")
 """
 
 
@@ -159,8 +153,8 @@ def construir():
         celda_codigo(FORMULARIO, "formulario"),
         celda_md(
             "## Reproducir los experimentos del informe\n"
-            "Ejecuta la celda para mostrar el botón **Ejecutar ambas campañas**. Pulsa el "
-            "botón para correr la campaña principal y el cotejo histórico con los parámetros "
+            "Marca ejecutar_campanas y ejecuta la celda "
+            "para correr la campaña principal y el cotejo histórico con los parámetros "
             "del informe. La corrida puede tomar varios minutos en CPU y produce CSV, tablas "
             "y las seis figuras del informe en el directorio temporal de esta sesión.\n",
             "experimentos"),

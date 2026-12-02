@@ -290,6 +290,9 @@ class Resultado:
 
 
 def _cerrar(res, cons):
+    if res.config is SIN_GANADOR:
+        res.estado = "sin_ganador"
+        res.muestra_sel = 0
     res.lecturas = cons.lecturas
     res.registro = cons.memoria
     return res
@@ -511,7 +514,7 @@ def busqueda_local(k, preguntas, B, m=None, limite_pasadas=LIMITE_PASADAS,
     cons = Consultas(preguntas, B)
     actual = tuple(inicial) if inicial is not None else tuple(0 for _ in k)
     if m == 0 or cons.nuevas_necesarias(actual, 0, m) > cons.restante:
-        return Resultado("Local", SIN_GANADOR, 0, m, cons.usadas, B, "sin_ganador",
+        return Resultado("Local", SIN_GANADOR, 0, 0, cons.usadas, B, "sin_ganador",
                          extra={"m": m, "pasadas": 0})
     p_actual = cons.aciertos(actual, m)
     estado, pasadas = "limite_pasadas", 0
@@ -855,20 +858,38 @@ def _unico(valores, nombre, escenario):
     return valores[0]
 
 
+def limite_precision(valores):
+    """Límites en proporción con cinco puntos porcentuales de margen."""
+    return 0, max(valores, default=0) + 0.05
+
+
 def graficar(resumen, carpeta, repeticiones=REPETICIONES_TIEMPO):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    limites = {}
+
     def guardar(fig, nombre):
+        limites[nombre] = fig.axes[0].get_ylim()
         fig.tight_layout()
         fig.savefig(os.path.join(carpeta, nombre), dpi=200)
         plt.close(fig)
 
     def trazar(ax, escenario, met, x, y, **extra):
         pts = _serie(resumen, escenario, met, x, y)
+        col, mk, lab = ESTILO[met]
+        ausentes = sorted({int(r[x]) for r in resumen if r["escenario"] == escenario
+                           and r["metodo"] == met and r[y] == ""})
+        if ausentes:
+            lab = extra.get("label", lab)
+            motivo = ("sin ganador en este escenario" if not pts else
+                      f"sin ganador para {'B' if x == 'B_heuristicas' else x} = "
+                      + ", ".join(map(str, ausentes)))
+            extra["label"] = f"{lab} ({motivo})"
+            if not pts:
+                ax.plot([], [], color=col, marker=mk, label=extra["label"])
         if pts:
-            col, mk, lab = ESTILO[met]
             opciones = dict(color=col, marker=mk, markersize=7, linewidth=2, label=lab)
             opciones.update(extra)
             ax.plot(*zip(*pts), **opciones)
@@ -880,7 +901,7 @@ def graficar(resumen, carpeta, repeticiones=REPETICIONES_TIEMPO):
                 sorted({int(float(r["n"])) for r in filas}),
                 sorted({int(float(r["B_heuristicas"])) for r in filas}))
 
-    metodos = [m for m in ESTILO if m not in ("Rondas muestra", "Aleatoria")]
+    metodos = [m for m in ESTILO if any(r["metodo"] == m for r in resumen)]
     etiqueta_t = f"segundos (mediana de {repeticiones}, escala log)"
 
     ks, Cs, _, Bs = fijos("variar_n")
@@ -918,13 +939,13 @@ def graficar(resumen, carpeta, repeticiones=REPETICIONES_TIEMPO):
         fig, ax = plt.subplots(figsize=(7.6, 4.0))
         trazar(ax, "variar_n", "Exhaustiva", "n", "precision_n",
                label="Óptimo: exhaustiva = con poda", linewidth=3)
-        for met in ("Rondas", "Uniforme", "Local"):
+        for met in METODOS_PRESUPUESTO:
             trazar(ax, "variar_n", met, "n", "precision_n",
                    **({"markerfacecolor": "none", "markersize": 10, "linestyle": "--"}
                       if met == "Rondas" else {}))
         _ejes(ax, f"Precisión sobre las n preguntas de la elegida ({fijo})",
-              "n (preguntas de búsqueda)", "precisión sobre n")
-        ax.set_ylim(0, 0.5)
+              "n (preguntas de búsqueda)", "proporción de instancias acertadas sobre n")
+        ax.set_ylim(*limite_precision(y for linea in ax.lines for y in linea.get_ydata()))
         _leyenda(ax)
         guardar(fig, "fig3_precision_vs_n.png")
 
@@ -965,18 +986,22 @@ def graficar(resumen, carpeta, repeticiones=REPETICIONES_TIEMPO):
         for met in METODOS_PRESUPUESTO:
             trazar(ax, "presupuesto", met, "B_heuristicas", "precision_n",
                    label=ESTILO[met][2].replace(" (B)", ""))
-        opt = _serie(resumen, "presupuesto", "Uniforme", "B_heuristicas", "optimo_n")
+        opt = sorted({(float(r["B_heuristicas"]), float(r["optimo_n"]))
+                      for r in resumen if r["escenario"] == "presupuesto"})
         ax.plot(*zip(*opt), color="#555555", linestyle="--", linewidth=1.2,
                 label="Óptimo sobre n (referencia)")
-        ax.set_xscale("log", base=2)
+        if opt[0][0] > 0:
+            ax.set_xscale("log", base=2)
         ax.set_xticks([p[0] for p in opt])
         ax.set_xticklabels([f"{int(p[0]):,}".replace(",", " ") for p in opt], fontsize=8)
         _ejes(ax, f"Mismo presupuesto B: precisión sobre n (C = {_unico(Cs, 'C', 'presupuesto')}, "
                   f"n = {_unico(ns, 'n', 'presupuesto')})",
-              "B (consultas, escala log2)", "precisión sobre n")
-        ax.set_ylim(0, 0.3)
+              "B (consultas, escala log2)" if opt[0][0] > 0 else "B (consultas)", "proporción de instancias acertadas sobre n")
+        ax.set_ylim(*limite_precision(y for linea in ax.lines for y in linea.get_ydata()))
         _leyenda(ax)
         guardar(fig, "fig6_presupuesto.png")
+
+    return limites
 
 
 if __name__ == "__main__":
