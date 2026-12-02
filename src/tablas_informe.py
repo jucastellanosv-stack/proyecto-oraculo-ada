@@ -12,6 +12,7 @@ Escribe:
 
 import os
 import sys
+from statistics import mean
 
 import proyecto_ada as pa
 
@@ -49,7 +50,7 @@ def miles(x, dec=0):
 
 
 def escribir(nombre, lineas):
-    with open(os.path.join(TAB, nombre), "w", encoding="utf-8") as fh:
+    with open(os.path.join(TAB, nombre), "w", encoding="utf-8", newline="\n") as fh:
         fh.write("% Generado por tablas_informe.py desde resultados/*.csv\n")
         fh.write("\n".join(lineas) + "\n")
 
@@ -270,17 +271,170 @@ escribir("tabla_rondas.tex", lin)
 completo, total = pa.plan_rondas(144, 150, 2)
 _, gastado = pa.plan_rondas(144, 150, 2, B=1152)
 acum = 0
-lin = [r"\begin{tabular}{rrrrrr}", r"\toprule",
-       r"$r$ & $a_r$ & $t_r$ & $t_r-t_{r-1}$ & costo & acumulado \\", r"\midrule"]
+lin = [r"\begin{tabular}{rrrrrrr}", r"\toprule",
+       r"$r$ & $a_r$ & $t_r$ & $t_r-t_{r-1}$ & costo & acumulado & saldo con $B=1\,152$ \\", r"\midrule"]
 for f in completo:
     acum += f["costo"]
     marca = r"$^{\dagger}$" if acum > 1152 and acum - f["costo"] <= 1152 else ""
+    saldo = miles(1152 - acum) if acum <= 1152 else "no cabe"
     lin.append(f"{f['r']} & {f['a_r']} & {f['t_r']} & {f['nuevas_por_candidata']} & {miles(f['costo'])}"
-               f" & {miles(acum)}{marca} \\\\")
+               f" & {miles(acum)}{marca} & {saldo} \\\\")
 lin += [r"\midrule",
-        r"\multicolumn{4}{l}{Total con $B$ suficiente} & \multicolumn{2}{r}{" + miles(total) + r"} \\",
-        r"\multicolumn{4}{l}{Con $B=1\,152$: gasto (sobrante)} & \multicolumn{2}{r}{"
+        r"\multicolumn{4}{l}{Total con $B$ suficiente} & \multicolumn{3}{r}{" + miles(total) + r"} \\",
+        r"\multicolumn{4}{l}{Con $B=1\,152$: gasto (sobrante)} & \multicolumn{3}{r}{"
         + f"{miles(gastado)} ({miles(1152 - gastado)})" + r"} \\",
         r"\bottomrule", r"\end{tabular}"]
 escribir("tabla_rondas_144.tex", lin)
 print("Tablas de rondas escritas.")
+
+from collections import defaultdict
+from statistics import mean
+
+corridas = cargar(os.path.join(RES, "experimentos.csv"))
+grupos = defaultdict(list)
+for r in corridas:
+    if r["escenario"] in ("variar_n", "cuaderno", "presupuesto") and int(r["n"]) == pa.N_BASE:
+        grupos[(r["escenario"], int(r["B_heuristicas"]), r["metodo"])].append(r)
+
+FACTOR_8C = pa.FACTOR_B * CB
+macros = []
+for nombre, metodo, campo, escala, dec in [
+    ("PodaConsultas", "Con poda", "consultas", 1, 0),
+    ("PodaHojas", "Con poda", "consultas", 1 / pa.N_BASE, 1),
+    ("PodaRevisiones", "Con poda", "revisiones_reglas_cota", 1, 1),
+    ("PodaTiempo", "Con poda", "tiempo_s", 1000, 2),
+    ("ExactaTiempo", "Exhaustiva", "tiempo_s", 1000, 2),
+    ("ExactaBusqueda", "Exhaustiva", "precision_n", 1, 3),
+    ("ExactaReserva", "Exhaustiva", "precision_reserva", 1, 3),
+    ("ExactaEsperada", "Exhaustiva", "precision_esperada", 1, 3),
+    ("UniformeSeleccion", "Uniforme", "precision_seleccion", 1, 3),
+    ("UniformeBusqueda", "Uniforme", "precision_n", 1, 3),
+    ("UniformeEsperada", "Uniforme", "precision_esperada", 1, 3),
+    ("LocalConsultas", "Local", "consultas", 1, 0),
+    ("LocalEsperada", "Local", "precision_esperada", 1, 3),
+    ("LocalOptimos", "Local", "optimos", 1, 0),
+    ("RondasOptimos", "Rondas", "optimos", 1, 0),
+]:
+    r = fila(resumen, "variar_n", CB, pa.N_BASE, metodo)
+    B = int(r["B_heuristicas"])
+    valor = (sum(num(x, "brecha") == 0 for x in grupos["variar_n", B, metodo])
+             if campo == "optimos" else num(r, campo) * escala)
+    macros.extend([f"% variar_n, k={r['k']}, n={r['n']}, B heurístico={B}, límite={r['limite']}, {metodo}",
+                   rf"\newcommand{{\{nombre}}}{{{miles(valor, dec)}}}"])
+# El cociente de medias pondera cada operación por igual entre las semillas.
+def teoria_n():
+    lineas = [r"\begin{tabular}{lrrrrrr}", r"\toprule",
+              r"Método & $n$ & Consultas & $A$ & Media (ms) & ns/unidad & Rango (ms) \\",
+              r"\midrule"]
+    razones = []
+    sufijos = {"Exhaustiva": "Exacta", "Con poda": "Poda", "Uniforme": "Uniforme",
+               "Rondas": "Rondas", "Local": "Local"}
+    for metodo, sufijo in sufijos.items():
+        puntos = []
+        for n in sorted({int(r["n"]) for r in resumen if r["escenario"] == "variar_n"}):
+            r = fila(resumen, "variar_n", CB, n, metodo, FACTOR_8C)
+            consultas = num(r, "consultas")
+            revisiones = 0
+            rango = "---"
+            tiempo = num(r, "tiempo_s")
+            if metodo == "Exhaustiva":
+                consultas = CB * n
+                muestras = [num(f, "tiempo_s") * 1000 for f in corridas
+                            if f["escenario"] == "variar_n" and int(f["n"]) == n
+                            and f["metodo"] == metodo and int(f["C"]) == CB
+                            and int(f["B_heuristicas"]) == FACTOR_8C]
+                rango = f"{miles(min(muestras), 2)}--{miles(max(muestras), 2)}"
+            elif metodo == "Con poda":
+                revisiones = num(r, "revisiones_reglas_cota")
+            elif metodo == "Uniforme":
+                consultas = CB * min(n, FACTOR_8C // CB)
+            elif metodo == "Rondas":
+                _, consultas = pa.plan_rondas(CB, n, pa.N0_RONDAS, FACTOR_8C)
+            unidades = consultas + revisiones
+            puntos.append((tiempo, unidades))
+            lineas.append(" & ".join([metodo, str(n), miles(consultas, 0 if float(consultas).is_integer() else 1),
+                                     miles(revisiones, 0 if float(revisiones).is_integer() else 1) if revisiones else "---",
+                                     miles(tiempo * 1000, 2), miles(tiempo * 1e9 / unidades, 1),
+                                     rango]) + r" \\")
+        t0, u0 = puntos[0]
+        t1, u1 = puntos[-1]
+        razones.append(f"{metodo} & {miles(t1/t0, 2)} & {miles(u1/u0, 2)}" + r" \\")
+        for prefijo, razon in (("RazonTiempo", t1/t0), ("RazonConteo", u1/u0)):
+            macros.append(rf"\newcommand{{\{prefijo}{sufijo}}}{{{miles(razon, 2)}}}")
+    lineas.extend([r"\bottomrule", r"\end{tabular}", r"\par\smallskip",
+                   r"\begin{tabular}{lrr}", r"\toprule",
+                   r"Método & $t_{100}/t_{20}$ & Unidades$_{100}$/unidades$_{20}$ \\",
+                   r"\midrule", *razones, r"\bottomrule", r"\end{tabular}",
+                   r"\par\smallskip {\small Las unidades son $Cn$ (exhaustiva), "
+                   r"$Hn+A$ (poda, una unidad por consulta o revisión), $Cm$ (uniforme), "
+                   r"$Q$ del plan (rondas) y $Q$ medido (local). El rango recoge el mínimo "
+                   r"y el máximo de las medianas por semilla.}"])
+    escribir("tabla_teoria_n.tex", lineas)
+
+
+teoria_n()
+
+
+def ajuste_afin():
+    """Mínimos cuadrados de T(n) = C(alfa + beta n) para la exhaustiva de variar_n."""
+    puntos = [(int(r["n"]), num(r, "tiempo_s")) for r in resumen
+              if r["escenario"] == "variar_n" and r["metodo"] == "Exhaustiva"]
+    xs, ys = zip(*sorted(puntos))
+    mx, my = mean(xs), mean(ys)
+    b = sum((x - mx) * (y - my) for x, y in puntos) / sum((x - mx) ** 2 for x in xs)
+    a = my - b * mx
+    total = sum((y - my) ** 2 for y in ys)
+    residuo = sum((y - (a + b * x)) ** 2 for x, y in puntos)
+    macros.extend([
+        "% Ajuste afín T(n) = C(alfa + beta n) de la exhaustiva, variar_n, C = 32 768",
+        rf"\newcommand{{\AjusteAlfa}}{{{miles(a / CB * 1e9, 0)}}}",
+        rf"\newcommand{{\AjusteBeta}}{{{miles(b / CB * 1e9, 0)}}}",
+        rf"\newcommand{{\AjusteRdos}}{{{miles(1 - residuo / total, 4)}}}",
+        rf"\newcommand{{\NsParMin}}{{{miles(min(y / (CB * x) for x, y in puntos) * 1e9, 0)}}}",
+        rf"\newcommand{{\NsParMax}}{{{miles(max(y / (CB * x) for x, y in puntos) * 1e9, 0)}}}",
+    ])
+
+
+ajuste_afin()
+escribir("cifras.tex", macros)
+
+def calidad(lote):
+    """Brecha OPT-ALG en precisión sobre n, peor brecha, óptimos, razón ALG/OPT (OPT>0)."""
+    ganan = [r for r in lote if r["precision_n"] != ""]
+    brechas = [num(r, "brecha") for r in ganan]
+    razones = [num(r, "precision_n") / num(r, "optimo_n") for r in ganan if num(r, "optimo_n") > 0]
+    return {"media": mean(brechas) if brechas else None, "peor": max(brechas, default=None),
+            "optimos": brechas.count(0), "corridas": len(lote),
+            "razon": mean(razones) if razones else None,
+            "cero": sum(num(r, "optimo_n") == 0 for r in lote), "sg": len(lote) - len(ganan)}
+
+
+lin = [r"\begin{tabular}{llrrcrcc}", r"\toprule",
+       r"Escenario & Método & Brecha media & Peor brecha & Óptimo & ALG/OPT & OPT$=0$ & Sin ganador \\",
+       r"\midrule"]
+for esc, B, etiqueta, metodos in (
+        ("variar_n", FACTOR_8C, r"Principal ($B=8C$)", ("Exhaustiva", "Con poda", "Uniforme", "Rondas", "Local")),
+        ("cuaderno", pa.B_CUADERNO, r"Cuaderno ($B=10\,000$)", ("Uniforme", "Aleatoria", "Rondas muestra", "Local"))):
+    for metodo in metodos:
+        q = calidad(grupos[esc, B, metodo])
+        lin.append(" & ".join([etiqueta, NOMBRE[metodo], miles(q["media"], 3), miles(q["peor"], 3),
+                               f"{q['optimos']}/{q['corridas']}", miles(q["razon"], 3),
+                               str(q["cero"]), str(q["sg"])]) + r" \\")
+        etiqueta = ""
+    lin.append(r"\midrule" if esc == "variar_n" else r"\bottomrule")
+lin.append(r"\end{tabular}")
+escribir("tabla_calidad.tex", lin)
+
+metodos_b = ("Uniforme", "Rondas", "Rondas muestra", "Aleatoria", "Local")
+lin = [r"\begin{tabular}{r" + "c" * len(metodos_b) + "}", r"\toprule",
+       r"$B$ & " + " & ".join(NOMBRE[m] for m in metodos_b) + r" \\", r"\midrule"]
+for B in pa.PRESUPUESTOS_COMPARACION:
+    celdas = []
+    for metodo in metodos_b:
+        q = calidad(grupos["presupuesto", B, metodo])
+        celdas.append("sin ganador" if q["sg"] == q["corridas"] else
+                      f"{miles(q['media'], 3)} ({miles(q['peor'], 3)}) {q['optimos']}/{q['corridas']}")
+    lin.append(miles(B) + " & " + " & ".join(celdas) + r" \\")
+lin += [r"\bottomrule", r"\end{tabular}"]
+escribir("tabla_calidad_presupuesto.tex", lin)
+print("Tablas de calidad escritas.")

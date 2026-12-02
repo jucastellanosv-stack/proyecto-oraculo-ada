@@ -290,6 +290,9 @@ class Resultado:
 
 
 def _cerrar(res, cons):
+    if res.config is SIN_GANADOR:
+        res.estado = "sin_ganador"
+        res.muestra_sel = 0
     res.lecturas = cons.lecturas
     res.registro = cons.memoria
     return res
@@ -511,7 +514,7 @@ def busqueda_local(k, preguntas, B, m=None, limite_pasadas=LIMITE_PASADAS,
     cons = Consultas(preguntas, B)
     actual = tuple(inicial) if inicial is not None else tuple(0 for _ in k)
     if m == 0 or cons.nuevas_necesarias(actual, 0, m) > cons.restante:
-        return Resultado("Local", SIN_GANADOR, 0, m, cons.usadas, B, "sin_ganador",
+        return Resultado("Local", SIN_GANADOR, 0, 0, cons.usadas, B, "sin_ganador",
                          extra={"m": m, "pasadas": 0})
     p_actual = cons.aciertos(actual, m)
     estado, pasadas = "limite_pasadas", 0
@@ -589,10 +592,37 @@ def evaluar_reserva(config, reserva):
     return sum(cumple(config, q) for q in reserva) / len(reserva), len(reserva)
 
 
+K_PEQUENO = (2, 1, 2, 1, 1)
+
+
+def tabla_caso_pequeno(reglas):
+    """Convierte las reglas en máscaras y evalúa las cuatro configuraciones."""
+    preguntas = []
+    for j, regla in enumerate(reglas, 1):
+        mascaras = [3, 1, 3, 1, 1]
+        if not isinstance(regla, str):
+            raise ValueError(f"P{j} debe contener texto.")
+        for condicion in regla.split(",") if regla.strip() else ():
+            partes = [v.strip() for v in condicion.split("=")]
+            if len(partes) != 2 or partes[0] not in ("Rol", "Formato") or partes[1] not in ("0", "1"):
+                raise ValueError(f"P{j}: usa Rol=0 o Formato=1, con valores 0 o 1 y comas entre condiciones.")
+            i = CATEGORIAS.index(partes[0])
+            if mascaras[i] != 3:
+                raise ValueError(f"P{j}: la ranura {partes[0]} aparece dos veces.")
+            mascaras[i] = 1 << int(partes[1])
+        preguntas.append(tuple(mascaras))
+    tabla = {c: tuple(cumple(c, p) for p in preguntas) for c in configuraciones(K_PEQUENO)}
+    return preguntas, tabla
+
+
+def clave_referencia(k, n, semilla, n_reserva):
+    return k, n, semilla, n_reserva, P_RESTRINGIR, PESO_PREFERIDA
+
+
 def correr_caso(escenario, k, n, semilla, B, metodos=METODOS_8C, n0=N0_RONDAS,
                 m_local=None, limite_pasadas=LIMITE_PASADAS, n_reserva=N_RESERVA,
                 repeticiones=REPETICIONES_TIEMPO, cache_referencia=None, *,
-                reutilizar_referencia_medida=False):
+                reutilizar_referencia_medida=False, tiempos=None):
     """Corre los métodos pedidos sobre una instancia y devuelve una fila por método.
 
     La referencia exhaustiva se calcula una vez por (k, n, semilla, n_reserva) y
@@ -602,15 +632,22 @@ def correr_caso(escenario, k, n, semilla, B, metodos=METODOS_8C, n0=N0_RONDAS,
     """
     if n <= 0:
         raise ValueError("n debe ser positivo: la precisión sobre 0 preguntas no está definida")
+    inicio = time.perf_counter()
     preferidas, busqueda, reserva = generar_instancia(k, n, semilla, n_reserva)
+    generacion = time.perf_counter() - inicio
+    if tiempos is not None:
+        tiempos["generacion"] += generacion
     C = producto(k)
     cache = cache_referencia if cache_referencia is not None else {}
-    clave = (k, n, semilla, n_reserva)
+    clave = clave_referencia(k, n, semilla, n_reserva)
     medir_exhaustiva = "Exhaustiva" in metodos and (
         not reutilizar_referencia_medida or repeticiones != 1)
     if clave not in cache or medir_exhaustiva:
         reps = repeticiones if "Exhaustiva" in metodos else 1
+        inicio = time.perf_counter()
         (ref, tabla), t_ref = cronometrar(lambda: exhaustiva(k, busqueda), reps)
+        if tiempos is not None:
+            tiempos["busqueda"] += time.perf_counter() - inicio
         ref.extra["m_c"] = _resumen_mc(ref)
         ref.registro = {}                     # libera memoria; la tabla basta
         cache[clave] = (ref, tabla, t_ref)
@@ -631,9 +668,16 @@ def correr_caso(escenario, k, n, semilla, B, metodos=METODOS_8C, n0=N0_RONDAS,
             res, t = ref, t_ref
             num_conf, mc_max = ref.extra["m_c"]
         else:
+            inicio = time.perf_counter()
             res, t = cronometrar(corredores[nombre], repeticiones)
+            if tiempos is not None:
+                tiempos["busqueda"] += time.perf_counter() - inicio
             num_conf, mc_max = _resumen_mc(res)
+        inicio = time.perf_counter()
         prec_res, costo_res = evaluar_reserva(res.config, reserva)
+        validacion = time.perf_counter() - inicio if costo_res else 0
+        if tiempos is not None:
+            tiempos["validacion"] += validacion
         aciertos_n = tabla.get(res.config) if res.config is not SIN_GANADOR else None
         extra = {c: v for c, v in res.extra.items() if c != "m_c"}
         filas.append({
@@ -676,6 +720,8 @@ def correr_caso(escenario, k, n, semilla, B, metodos=METODOS_8C, n0=N0_RONDAS,
             "tiempo_s": t,
             "repeticiones_tiempo": repeticiones,
             "detalle": json.dumps(extra, ensure_ascii=False),
+            "tiempo_generacion_s": generacion,
+            "tiempo_validacion_s": validacion,
         })
     return filas
 
@@ -750,7 +796,7 @@ def entorno(semillas=SEMILLAS, repeticiones=REPETICIONES_TIEMPO, campana="princi
 NUMERICAS = ("limite", "consultas", "sobrante", "revisiones_reglas_cota", "ramas_podadas",
              "lecturas_memoria", "precision_seleccion", "precision_n", "optimo_n", "brecha",
              "precision_reserva", "precision_esperada", "consultas_reserva",
-             "configuraciones_consultadas", "m_c_max", "tiempo_s")
+             "configuraciones_consultadas", "m_c_max", "tiempo_s", "tiempo_generacion_s", "tiempo_validacion_s")
 
 
 def resumir(filas):
@@ -775,7 +821,7 @@ def resumir(filas):
 
 def escribir_csv(ruta, filas):
     with open(ruta, "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(filas[0].keys()))
+        w = csv.DictWriter(fh, fieldnames=list(filas[0].keys()), lineterminator="\n")
         w.writeheader()
         w.writerows(filas)
 
@@ -787,21 +833,28 @@ def leer_csv(ruta):
 
 def ejecutar_experimentos(carpeta="resultados", campana="principal", semillas=SEMILLAS,
                           figuras=True, repeticiones=REPETICIONES_TIEMPO, casos=None):
+    inicio = time.perf_counter()
+    tiempos = dict(generacion=0., busqueda=0., validacion=0., dibujo=0.)
     os.makedirs(carpeta, exist_ok=True)
     filas, cache = [], {}
     for escenario, k, n, B, metodos, extra in (casos or casos_experimento(campana)):
         for s in semillas:
             filas.extend(correr_caso(escenario, k, n, s, B, metodos=metodos,
                                      repeticiones=repeticiones, cache_referencia=cache,
-                                     **extra))
+                                     tiempos=tiempos, **extra))
         print(f"  {escenario:12s} k={k} n={n} B={B}: listo", flush=True)
     escribir_csv(os.path.join(carpeta, "experimentos.csv"), filas)
     resumen = resumir(filas)
     escribir_csv(os.path.join(carpeta, "resumen_promedios.csv"), resumen)
-    with open(os.path.join(carpeta, "entorno.json"), "w", encoding="utf-8") as fh:
-        json.dump(entorno(semillas, repeticiones, campana), fh, ensure_ascii=False, indent=2)
     if figuras:
+        comienzo = time.perf_counter()
         graficar(resumen, carpeta, repeticiones)
+        tiempos["dibujo"] = time.perf_counter() - comienzo
+    tiempos["total_pared"] = time.perf_counter() - inicio
+    datos = entorno(semillas, repeticiones, campana)
+    datos["tiempos_campana_s"] = tiempos
+    with open(os.path.join(carpeta, "entorno.json"), "w", encoding="utf-8") as fh:
+        json.dump(datos, fh, ensure_ascii=False, indent=2)
     return filas, resumen
 
 
@@ -855,20 +908,38 @@ def _unico(valores, nombre, escenario):
     return valores[0]
 
 
+def limite_precision(valores):
+    """Límites en proporción con cinco puntos porcentuales de margen."""
+    return 0, max(valores, default=0) + 0.05
+
+
 def graficar(resumen, carpeta, repeticiones=REPETICIONES_TIEMPO):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    limites = {}
+
     def guardar(fig, nombre):
+        limites[nombre] = fig.axes[0].get_ylim()
         fig.tight_layout()
         fig.savefig(os.path.join(carpeta, nombre), dpi=200)
         plt.close(fig)
 
     def trazar(ax, escenario, met, x, y, **extra):
         pts = _serie(resumen, escenario, met, x, y)
+        col, mk, lab = ESTILO[met]
+        ausentes = sorted({int(r[x]) for r in resumen if r["escenario"] == escenario
+                           and r["metodo"] == met and r[y] == ""})
+        if ausentes:
+            lab = extra.get("label", lab)
+            motivo = ("sin ganador en este escenario" if not pts else
+                      f"sin ganador para {'B' if x == 'B_heuristicas' else x} = "
+                      + ", ".join(map(str, ausentes)))
+            extra["label"] = f"{lab} ({motivo})"
+            if not pts:
+                ax.plot([], [], color=col, marker=mk, label=extra["label"])
         if pts:
-            col, mk, lab = ESTILO[met]
             opciones = dict(color=col, marker=mk, markersize=7, linewidth=2, label=lab)
             opciones.update(extra)
             ax.plot(*zip(*pts), **opciones)
@@ -880,7 +951,7 @@ def graficar(resumen, carpeta, repeticiones=REPETICIONES_TIEMPO):
                 sorted({int(float(r["n"])) for r in filas}),
                 sorted({int(float(r["B_heuristicas"])) for r in filas}))
 
-    metodos = [m for m in ESTILO if m not in ("Rondas muestra", "Aleatoria")]
+    metodos = [m for m in ESTILO if any(r["metodo"] == m for r in resumen)]
     etiqueta_t = f"segundos (mediana de {repeticiones}, escala log)"
 
     ks, Cs, _, Bs = fijos("variar_n")
@@ -918,13 +989,13 @@ def graficar(resumen, carpeta, repeticiones=REPETICIONES_TIEMPO):
         fig, ax = plt.subplots(figsize=(7.6, 4.0))
         trazar(ax, "variar_n", "Exhaustiva", "n", "precision_n",
                label="Óptimo: exhaustiva = con poda", linewidth=3)
-        for met in ("Rondas", "Uniforme", "Local"):
+        for met in METODOS_PRESUPUESTO:
             trazar(ax, "variar_n", met, "n", "precision_n",
                    **({"markerfacecolor": "none", "markersize": 10, "linestyle": "--"}
                       if met == "Rondas" else {}))
         _ejes(ax, f"Precisión sobre las n preguntas de la elegida ({fijo})",
-              "n (preguntas de búsqueda)", "precisión sobre n")
-        ax.set_ylim(0, 0.5)
+              "n (preguntas de búsqueda)", "proporción de instancias acertadas sobre n")
+        ax.set_ylim(*limite_precision(y for linea in ax.lines for y in linea.get_ydata()))
         _leyenda(ax)
         guardar(fig, "fig3_precision_vs_n.png")
 
@@ -965,24 +1036,41 @@ def graficar(resumen, carpeta, repeticiones=REPETICIONES_TIEMPO):
         for met in METODOS_PRESUPUESTO:
             trazar(ax, "presupuesto", met, "B_heuristicas", "precision_n",
                    label=ESTILO[met][2].replace(" (B)", ""))
-        opt = _serie(resumen, "presupuesto", "Uniforme", "B_heuristicas", "optimo_n")
+        opt = sorted({(float(r["B_heuristicas"]), float(r["optimo_n"]))
+                      for r in resumen if r["escenario"] == "presupuesto"})
         ax.plot(*zip(*opt), color="#555555", linestyle="--", linewidth=1.2,
                 label="Óptimo sobre n (referencia)")
-        ax.set_xscale("log", base=2)
+        if opt[0][0] > 0:
+            ax.set_xscale("log", base=2)
         ax.set_xticks([p[0] for p in opt])
         ax.set_xticklabels([f"{int(p[0]):,}".replace(",", " ") for p in opt], fontsize=8)
         _ejes(ax, f"Mismo presupuesto B: precisión sobre n (C = {_unico(Cs, 'C', 'presupuesto')}, "
                   f"n = {_unico(ns, 'n', 'presupuesto')})",
-              "B (consultas, escala log2)", "precisión sobre n")
-        ax.set_ylim(0, 0.3)
+              "B (consultas, escala log2)" if opt[0][0] > 0 else "B (consultas)", "proporción de instancias acertadas sobre n")
+        ax.set_ylim(*limite_precision(y for linea in ax.lines for y in linea.get_ydata()))
         _leyenda(ax)
         guardar(fig, "fig6_presupuesto.png")
+
+    return limites
 
 
 if __name__ == "__main__":
     carpeta = sys.argv[1] if len(sys.argv) > 1 else "resultados"
     campana = sys.argv[2] if len(sys.argv) > 2 else "principal"
+    if campana == "--solo-figuras":
+        graficar(leer_csv(os.path.join(carpeta, "resumen_promedios.csv")), carpeta)
+        sys.exit(0)
     print("Ejecutando la campaña", campana, "en", carpeta)
     ejecutar_experimentos(carpeta, campana, figuras=(campana == "principal"))
     print("Listo: experimentos.csv, resumen_promedios.csv, entorno.json"
           + (" y figuras." if campana == "principal" else "."))
+
+    raiz = os.path.dirname(os.path.normpath(carpeta)) if campana == "anterior" else carpeta
+    with open(os.path.join(raiz, "tiempo_campanas.txt"), "w", encoding="utf-8") as salida:
+        for nombre, subdir in (("principal", ""), ("anterior", "anterior")):
+            ruta = os.path.join(raiz, subdir, "entorno.json")
+            if os.path.isfile(ruta):
+                with open(ruta, encoding="utf-8") as fh:
+                    tiempos = json.load(fh).get("tiempos_campana_s")
+                if tiempos:
+                    print(nombre, *(f"{k}={v:.6f} s" for k, v in tiempos.items()), file=salida)

@@ -1,6 +1,7 @@
 """Formulario y salidas de la demostración del simulador en CPU."""
 
 from html import escape
+import base64
 from time import perf_counter
 
 import matplotlib.pyplot as plt
@@ -14,41 +15,9 @@ import proyecto_ada as pa
 def entero(valor, campo, minimo=None):
     condicion = "un entero" if minimo is None else f"un entero mayor o igual que {minimo}"
     mensaje = f"{campo} debe ser {condicion}."
-    try:
-        numero = int(valor)
-    except ValueError:
-        raise ValueError(mensaje) from None
-    if minimo is not None and numero < minimo:
+    if type(valor) is not int or (minimo is not None and valor < minimo):
         raise ValueError(mensaje)
-    return numero
-
-
-def leer_formulario(B, n, semilla, espacio, metodos):
-    B = entero(B, "B (presupuesto)", 0)
-    n = entero(n, "n (instancias de búsqueda)", 1)
-    semilla = entero(semilla, "Semilla")
-    opciones = espacio.split(",")
-    if len(opciones) != len(pa.K_BASE):
-        raise ValueError("Espacio debe tener cinco enteros separados por comas, uno por ranura.")
-    k = tuple(entero(valor, f"Espacio ({ranura})", 1)
-              for valor, ranura in zip(opciones, pa.CATEGORIAS))
-    for valor, maximo, ranura in zip(k, pa.K_BASE, pa.CATEGORIAS):
-        if valor > maximo:
-            raise ValueError(f"Espacio ({ranura}) admite como máximo {maximo} opciones.")
-
-    nombres = {nombre.casefold(): nombre for nombre in pa.ESTILO}
-    seleccion = []
-    for valor in metodos.split(","):
-        nombre = nombres.get(valor.strip().casefold())
-        if nombre is None:
-            detalle = (f"El método {valor.strip()!r} no está disponible." if valor.strip()
-                       else "Completa el campo Métodos con uno o más nombres.")
-            raise ValueError(f"{detalle} Métodos disponibles: "
-                             + ", ".join(nombres.values()) + ".")
-        if nombre in seleccion:
-            raise ValueError(f"{nombre} está repetido en el campo Métodos.")
-        seleccion.append(nombre)
-    return B, n, semilla, k, seleccion
+    return valor
 
 
 def cantidad(numero):
@@ -60,12 +29,16 @@ def porcentaje(valor):
 
 
 def mostrar_tabla(filas):
-    columnas = ("Método", "Configuración elegida", "Consultas usadas",
+    columnas = ("Método", "Ganadora", "Estado", "Consultas nuevas", "Saldo",
+                "Selección (aciertos/muestra)",
                 "Precisión en búsqueda", "Precisión en validación", "Tiempo (s)")
     encabezado = "".join(f'<th scope="col">{titulo}</th>' for titulo in columnas)
     cuerpo = []
     for fila in filas:
-        valores = (fila["config_elegida"] or "Sin ganador", cantidad(fila["consultas"]),
+        valores = (fila["config_elegida"] or "Sin ganador", fila["estado"],
+                   cantidad(fila["consultas"]), cantidad(fila["sobrante"]),
+                   (f'{fila["aciertos_seleccion"]}/{fila["muestra_seleccion"]}'
+                    if fila["muestra_seleccion"] else "—"),
                    porcentaje(fila["precision_n"]), porcentaje(fila["precision_reserva"]),
                    f'{fila["tiempo_s"]:.6f}'.replace(".", ","))
         celdas = "".join(f"<td>{escape(valor)}</td>" for valor in valores)
@@ -107,8 +80,7 @@ def graficar_consultas(filas):
         ax.invert_yaxis()
         ax.grid(axis="x", alpha=.2)
         ax.set_axisbelow(True)
-    display(fig)
-    plt.close(fig)
+    return fig
 
 
 def graficar_precision(filas):
@@ -138,8 +110,7 @@ def graficar_precision(filas):
     ax.legend(handles=leyenda, loc="upper center", bbox_to_anchor=(.5, -.24), ncols=2, frameon=False)
     ax.grid(axis="x", alpha=.2)
     ax.set_axisbelow(True)
-    display(fig)
-    plt.close(fig)
+    return fig
 
 
 def explicar(filas):
@@ -162,25 +133,33 @@ def explicar(filas):
     display(Markdown(" ".join(frases)))
 
 
-def mostrar_demo(B, n, semilla, espacio, metodos, cache):
-    try:
-        B, n, semilla, k, metodos = leer_formulario(B, n, semilla, espacio, metodos)
-    except ValueError as error:
-        print(f"Corrige el formulario. {error}")
-        return
-
-    clave = (k, n, semilla, pa.N_RESERVA)
+def mostrar_demo(B, n, semilla, k, metodos, n0, m_local, L, cache, carpeta):
+    entero(B, "B", 0)
+    entero(n, "n", 1)
+    entero(semilla, "Semilla")
+    entero(n0, "n0", 1)
+    entero(m_local, "m_local", 0)
+    entero(L, "L", 1)
+    for nombre, valor in zip(pa.CATEGORIAS, k):
+        if entero(valor, nombre, 1) > 8:
+            raise ValueError(f"{nombre} admite de 1 a 8 opciones.")
+    if not metodos:
+        raise ValueError("Marca al menos un método.")
+    m = min(m_local or n, n)
+    clave = pa.clave_referencia(k, n, semilla, pa.N_RESERVA)
     reutilizada = clave in cache
     if not reutilizada:
         cache.clear()  # conservar solo la referencia de la instancia actual
     inicio = perf_counter()
     filas = pa.correr_caso("demostracion", k, n, semilla, B, metodos=metodos,
-                          repeticiones=1, cache_referencia=cache, reutilizar_referencia_medida=True)
+                          n0=n0, m_local=m, limite_pasadas=L,
+                          n_reserva=pa.N_RESERVA, repeticiones=1, cache_referencia=cache, reutilizar_referencia_medida=True)
     duracion = perf_counter() - inicio
 
     caso = filas[0]
-    B, n, semilla, C = (cantidad(caso[col]) for col in ("B_heuristicas", "n", "semilla", "C"))
-    display(Markdown(f"### B = {B} · n = {n} · semilla = {semilla} · C = {C}"))
+    print("Parámetros efectivos")
+    print(f"k = {k}, |C| = {caso['C']}, n = {n}, B = {B}, semilla = {semilla}")
+    print(f"n0 = {n0}, m efectiva = {m}, L = {L}. Métodos: {', '.join(metodos)}")
     mostrar_tabla(filas)
     costo = cantidad(caso["costo_referencia_compartida"])
     estado = "reutilizada" if reutilizada else "calculada en esta corrida"
@@ -193,6 +172,58 @@ def mostrar_demo(B, n, semilla, espacio, metodos, cache):
         "configuración elegida. La tabla muestra un cronometraje de búsqueda por método."
         f"{tiempo_ref} El cálculo del caso tardó **{duracion:.3f} s** antes de dibujar."
     ))
-    graficar_consultas(filas)
-    graficar_precision(filas)
+    carpeta.mkdir(exist_ok=True)
+    sufijo = (f"B{B}_n{n}_s{semilla}_k{caso['k']}_n0-{n0}_m{m}_L{L}_"
+              + "-".join(metodos).replace(" ", "_"))
+    csv = carpeta / f"demo_{sufijo}.csv"
+    pa.escribir_csv(csv, filas)
+    archivos = [(csv, "text/csv")]
+    for nombre, funcion in (("consultas", graficar_consultas), ("precision", graficar_precision)):
+        fig = funcion(filas)
+        ruta = carpeta / f"{nombre}_{sufijo}.png"
+        fig.savefig(ruta)
+        display(fig)
+        plt.close(fig)
+        archivos.append((ruta, "image/png"))
     explicar(filas)
+    for ruta, tipo in archivos:
+        datos = base64.b64encode(ruta.read_bytes()).decode()
+        display(HTML(f'<a download="{ruta.name}" href="data:{tipo};base64,{datos}">'
+                     f'Descargar {ruta.name}</a>'))
+
+
+def mostrar_pequeno(reglas, B, metodos):
+    entero(B, "B", 0)
+    if not metodos:
+        raise ValueError("Marca al menos un método.")
+    preguntas, tabla = pa.tabla_caso_pequeno(reglas)
+    nombres = {c: f"{c[0]}{c[2]}" for c in tabla}
+    corredores = {"Exhaustiva": lambda: pa.exhaustiva(pa.K_PEQUENO, preguntas, B)[0],
+                  "Con poda": lambda: pa.backtracking_poda(pa.K_PEQUENO, preguntas, B),
+                  "Local": lambda: pa.busqueda_local(pa.K_PEQUENO, preguntas, B)}
+    print("Los exactos recorren las hojas en orden lexicográfico y conservan la primera "
+          "en empate. Local parte de 00 y solo acepta mejoras estrictas.")
+    ganadoras = {}
+    for metodo in metodos:
+        r = corredores[metodo]()
+        print(f"{metodo}: {nombres.get(r.config, 'sin ganador')} ({r.estado})")
+        ganadoras.setdefault(r.config, []).append(metodo)
+    filas = []
+    for c, puntos in tabla.items():
+        valores = (nombres[c], *puntos, sum(puntos), porcentaje(sum(puntos) / 3),
+                   ", ".join(ganadoras.get(c, [])) or "—")
+        filas.append("<tr>" + "".join(f"<td>{v}</td>" for v in valores) + "</tr>")
+    titulos = ("Rol y Formato", "P1", "P2", "P3", "Aciertos", "Precisión", "Elegida por")
+    display(HTML("<table><tr>" + "".join(f"<th>{t}</th>" for t in titulos) + "</tr>"
+                 + "".join(filas) + "</table>"))
+    fig, ax = plt.subplots()
+    barras = ax.bar(list(nombres.values()), [sum(v) for v in tabla.values()],
+           color=["#17629b" if c in ganadoras else "#aaaaaa" for c in tabla])
+    ax.bar_label(barras, padding=3)
+    titulo = " · ".join(f"{' y '.join(ms)}: {nombres.get(c, 'sin ganador')}"
+                        for c, ms in ganadoras.items())
+    ax.set(xlabel="Rol y Formato", ylabel="Aciertos", yticks=range(4),
+           title=titulo, ylim=(0, max(3, max(sum(v) for v in tabla.values())) + 0.4))
+    fig.tight_layout()
+    display(fig)
+    plt.close(fig)
