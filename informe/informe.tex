@@ -1,0 +1,156 @@
+% Fuente principal del informe técnico.
+% Compilar desde la raíz del repositorio con:  python3 src/armar_informe.py
+% o desde esta carpeta con:                     latexmk -pdf informe.tex
+% Las tablas de fuente/tablas/ y cifras.tex se generan con src/tablas_informe.py;
+% las figuras se copian de resultados/ a figuras/ con src/armar_informe.py.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage[margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,tabularx,array,longtable,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\pdftrailerid{}  % identificador vacío: compilación reproducible
+
+\usepackage{newunicodechar}
+\graphicspath{{figuras/}}
+\captionsetup{font=small,labelfont=bf}
+\floatplacement{table}{H}
+\floatplacement{figure}{H}
+\floatplacement{algorithm}{H}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\setcounter{tocdepth}{2}
+\setlength{\emergencystretch}{3em}
+\hyphenation{con-fi-gu-ra-cio-nes re-sul-ta-dos ex-haus-ti-va}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Análisis y Diseño de Algoritmos}
+\fancyhead[R]{\small Configuraciones de prompts bajo presupuesto}
+\fancyfoot[C]{\thepage}
+
+% Teoremas en español
+\theoremstyle{plain}
+\newtheorem{lema}{Lema}
+\newtheorem{proposicion}{Proposición}
+\newtheorem{teorema}{Teorema}
+\newtheorem{invariante}{Invariante}
+\theoremstyle{definition}
+\newtheorem{definicion}{Definición}
+\renewcommand{\proofname}{Demostración}
+
+% Pseudocódigo en español (Para, Mientras, Si, Sino, Retornar)
+\floatname{algorithm}{Algoritmo}
+\renewcommand{\listalgorithmname}{Lista de algoritmos}
+\algrenewcommand\algorithmicrequire{\textbf{Entrada:}}
+\algrenewcommand\algorithmicensure{\textbf{Salida:}}
+\algrenewcommand\algorithmicfunction{\textbf{Función}}
+\algrenewcommand\algorithmicprocedure{\textbf{Procedimiento}}
+\algrenewcommand\algorithmicfor{\textbf{Para}}
+\algrenewcommand\algorithmicforall{\textbf{Para cada}}
+\algrenewcommand\algorithmicwhile{\textbf{Mientras}}
+\algrenewcommand\algorithmicdo{\textbf{hacer}}
+\algrenewcommand\algorithmicif{\textbf{Si}}
+\algrenewcommand\algorithmicthen{\textbf{entonces}}
+\algrenewcommand\algorithmicelse{\textbf{Sino}}
+\algrenewcommand\algorithmicreturn{\textbf{Retornar}}
+\algrenewcommand\algorithmicend{\textbf{fin}}
+\algrenewcommand{\algorithmiccomment}[1]{\hfill$\triangleright$ \textit{#1}}
+\algtext*{EndFor}
+\algtext*{EndWhile}
+\algtext*{EndIf}
+\algtext*{EndFunction}
+\algtext*{EndProcedure}
+
+% Caracteres de los prompts literales del anexo A
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{≤}{\ensuremath{\le}}
+\newunicodechar{≥}{\ensuremath{\ge}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{Σ}{\ensuremath{\Sigma}}
+\newunicodechar{Θ}{\ensuremath{\Theta}}
+\newunicodechar{∏}{\ensuremath{\prod}}
+\newunicodechar{⌈}{\ensuremath{\lceil}}
+\newunicodechar{⌉}{\ensuremath{\rceil}}
+\newunicodechar{⌊}{\ensuremath{\lfloor}}
+\newunicodechar{⌋}{\ensuremath{\rfloor}}
+\newunicodechar{⁵}{\textsuperscript{5}}
+\newunicodechar{ʳ}{\textsuperscript{r}}
+\newunicodechar{ᵢ}{\textsubscript{i}}
+\newunicodechar{ᵣ}{\textsubscript{r}}
+\newunicodechar{ⱼ}{\textsubscript{j}}
+\newunicodechar{₀}{\textsubscript{0}}
+\newunicodechar{₁}{\textsubscript{1}}
+\newunicodechar{₂}{\textsubscript{2}}
+\newunicodechar{₊}{\textsubscript{+}}
+\newunicodechar{₋}{\textsubscript{\ensuremath{-}}}
+
+% Notación
+\newcommand{\C}{\mathcal{C}}
+\newcommand{\Acc}{\mathrm{Acc}}
+\newcommand{\OPT}{\mathrm{OPT}}
+\newcommand{\ALG}{\mathrm{ALG}}
+\newcommand{\codigo}[1]{\texttt{#1}}
+% Número de comprobaciones de pruebas/validar.py (actualizar si cambia)
+\newcommand{\NumComprobaciones}{84}
+
+% Cifras experimentales generadas desde los CSV (src/tablas_informe.py)
+\input{fuente/tablas/cifras}
+
+\begin{document}
+
+\pagenumbering{gobble}
+\begin{titlepage}
+\centering
+\vspace*{2.5cm}
+{\LARGE\bfseries Búsqueda de configuraciones de prompts\\[4pt] bajo presupuesto limitado\par}
+\vspace{1.2cm}
+{\Large Informe técnico\par}
+\vspace{2.5cm}
+{\large Análisis y Diseño de Algoritmos\\ Universidad Nacional de Colombia\par}
+\vspace{2.5cm}
+{\large\bfseries Integrantes\par}
+\vspace{0.4cm}
+{\large Juan Fernando Castellanos Villa\\[6pt] Juan David Carvajal\par}
+\vfill
+{\large Semestre 2026-2\par}
+\vspace{0.3cm}
+{\small Versión revisada con la estructura del repositorio del curso (Proyecto Oráculo)\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\input{secciones/00_resumen}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\input{secciones/01_introduccion}
+\input{secciones/02_formalizacion}
+\input{secciones/03_modelo}
+\input{secciones/04_exacta}
+\input{secciones/05_rondas}
+\input{secciones/06_local}
+\input{secciones/07_reparto}
+\input{secciones/08_supuestos}
+\input{secciones/09_reduccion}
+\input{secciones/10_temperatura}
+\input{secciones/11_experimentos}
+\input{secciones/12_ejecucion}
+\input{secciones/13_conclusiones}
+\input{secciones/14_referencias}
+\appendix
+\input{secciones/A_ia}
+\input{secciones/B_sustentacion}
+
+\end{document}

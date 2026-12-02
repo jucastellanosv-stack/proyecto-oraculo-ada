@@ -47,7 +47,9 @@ for nombre, fuente in json.loads(base64.b64decode(FUENTES)).items():
 
 if str(RUTA_ADA / "src") not in sys.path:
     sys.path.insert(0, str(RUTA_ADA / "src"))
-from demostracion_colab import mostrar_demo
+from demostracion_colab import mostrar_demo, mostrar_pequeno
+import matplotlib.pyplot as plt
+from IPython.display import clear_output
 
 cache_demo = {{}}
 print("Entorno listo. Ejecuta la celda de Demostración en vivo.")
@@ -55,61 +57,108 @@ print("Entorno listo. Ejecuta la celda de Demostración en vivo.")
 
 FORMULARIO = """\
 # @title Demostración en vivo { display-mode: "form" }
-B = "576" # @param {type:"string"}
-n = "100" # @param {type:"string"}
-semilla = "11" # @param {type:"string"}
-espacio = "2,2,3,3,4" # @param {type:"string"}
-metodos = "Local, Rondas muestra" # @param {type:"string"}
-
 from IPython.display import clear_output
-
 clear_output(wait=False)
-if "mostrar_demo" in globals():
-    mostrar_demo(B, n, semilla, espacio, metodos, cache_demo)
-else:
+
+B = 576  # @param {type:"integer"}
+n = 100  # @param {type:"integer"}
+semilla = 11  # @param {type:"integer"}
+Rol = 2  # @param {type:"slider", min:1, max:8, step:1}
+Estrategia = 2  # @param {type:"slider", min:1, max:8, step:1}
+Formato = 3  # @param {type:"slider", min:1, max:8, step:1}
+Estilo = 3  # @param {type:"slider", min:1, max:8, step:1}
+Cierre = 4  # @param {type:"slider", min:1, max:8, step:1}
+Exhaustiva = False  # @param {type:"boolean"}
+Con_poda = False  # @param {type:"boolean"}
+Uniforme = False  # @param {type:"boolean"}
+Rondas = False  # @param {type:"boolean"}
+Rondas_muestra = True  # @param {type:"boolean"}
+Aleatoria = False  # @param {type:"boolean"}
+Local = True  # @param {type:"boolean"}
+
+# Ajustes avanzados. Un cero en m_local indica que se usan las n instancias.
+n0 = 2  # @param {type:"integer"}
+m_local = 0  # @param {type:"integer"}
+L = 10  # @param {type:"integer"}
+
+if "RUTA_ADA" not in globals():
     print("Ejecuta primero la celda Preparar el entorno.")
+else:
+    try:
+        metodos = [nombre for nombre, marcado in (("Exhaustiva", Exhaustiva), ("Con poda", Con_poda), ("Uniforme", Uniforme), ("Rondas", Rondas), ("Rondas muestra", Rondas_muestra), ("Aleatoria", Aleatoria), ("Local", Local)) if marcado]
+        mostrar_demo(B, n, semilla, (Rol, Estrategia, Formato, Estilo, Cierre),
+                     metodos, n0, m_local, L, cache_demo, RUTA_ADA / "demo")
+    except Exception as error:
+        plt.close("all")
+        clear_output(wait=False)
+        print(f"Corrige el formulario. {error}")
+"""
+
+PEQUENO = """\
+# @title Caso pequeño editable { display-mode: "form" }
+from IPython.display import clear_output
+clear_output(wait=False)
+
+P1 = ''  # @param {type:"string"}
+P2 = 'Rol=0'  # @param {type:"string"}
+P3 = 'Rol=1, Formato=1'  # @param {type:"string"}
+B = 12  # @param {type:"integer"}
+Exhaustiva = True  # @param {type:"boolean"}
+Con_poda = True  # @param {type:"boolean"}
+Local = True  # @param {type:"boolean"}
+
+if "RUTA_ADA" not in globals():
+    print("Ejecuta primero la celda Preparar el entorno.")
+else:
+    try:
+        metodos = [nombre for nombre, marcado in (("Exhaustiva", Exhaustiva), ("Con poda", Con_poda), ("Local", Local)) if marcado]
+        mostrar_pequeno((P1, P2, P3), B, metodos)
+    except Exception as error:
+        plt.close("all")
+        clear_output(wait=False)
+        print(f"Corrige el formulario. {error}")
 """
 
 REPRODUCCION = """\
-# @title Mostrar el botón de reproducción { display-mode: "form" }
-import os
+# @title Reproducir los experimentos { display-mode: "form" }
+ejecutar_campanas = False  # @param {type:"boolean"}
 
-from IPython.display import Image, display
-from ipywidgets import Button, Output
+import shutil
+from IPython.display import HTML, Image, display
 
-boton_campanas = Button(description="Ejecutar ambas campañas", icon="play",
-                        layout={"width": "auto"})
-salida_campanas = Output()
-
-def reproducir_informe(boton):
-    boton.disabled = True
+def reproducir_informe():
+    carpeta = RUTA_ADA / "reproduccion"
+    resultados = carpeta / "resultados"
+    tablas = carpeta / "tablas"
+    for paso, argumentos in (
+        ("campaña principal", ("src/proyecto_ada.py", resultados)),
+        ("campaña anterior", ("src/proyecto_ada.py", resultados / "anterior", "anterior")),
+        ("tablas del informe", ("src/tablas_informe.py", resultados, tablas)),
+    ):
+        print(f"Ejecutando {paso}…", flush=True)
+        salida = subprocess.run([sys.executable, *argumentos], cwd=RUTA_ADA,
+                                capture_output=True, text=True)
+        if salida.returncode:
+            print(f"Falló el paso {paso} (código {salida.returncode}).")
+            for linea in salida.stderr.splitlines()[-20:]:
+                print(linea)
+            return
+    for ruta in sorted(resultados.glob("fig[1-6]_*.png")):
+        display(Image(filename=str(ruta), width=760))
+    archivo = Path(shutil.make_archive(str(RUTA_ADA / "campanas"), "zip", carpeta))
+    print(f"Archivo de las campañas: {archivo}")
     try:
-        with salida_campanas:
-            salida_campanas.clear_output(wait=True)
-            resultados = RUTA_ADA / "reproduccion" / "resultados"
-            tablas = RUTA_ADA / "reproduccion" / "tablas"
-            for argumentos in (
-                ("src/proyecto_ada.py", resultados),
-                ("src/proyecto_ada.py", resultados / "anterior", "anterior"),
-                ("src/tablas_informe.py", resultados, tablas),
-            ):
-                print(f"Ejecutando {argumentos[0]} ({argumentos[1]})…", flush=True)
-                proceso = subprocess.run([sys.executable, *argumentos], cwd=RUTA_ADA,
-                                         capture_output=True, text=True, encoding="utf-8",
-                                         env={**os.environ, "PYTHONIOENCODING": "utf-8"})
-                print(proceso.stdout)
-                if proceso.returncode:
-                    print(proceso.stderr)
-                    return
-            print(f"Cotejo histórico: {resultados / 'anterior' / 'cotejo_pdf.csv'}")
-            print(f"Tablas: {tablas}")
-            for ruta in sorted(resultados.glob("fig[1-6]_*.png")):
-                display(Image(filename=str(ruta), width=760))
-    finally:
-        boton.disabled = False
+        from google.colab import files
+    except ImportError:
+        datos = base64.b64encode(archivo.read_bytes()).decode()
+        display(HTML(f'<a download="campanas.zip" href="data:application/zip;base64,{datos}">Descargar campañas</a>'))
+    else:
+        files.download(str(archivo))
 
-boton_campanas.on_click(reproducir_informe)
-display(boton_campanas, salida_campanas)
+if ejecutar_campanas:
+    reproducir_informe()
+else:
+    print("Marca ejecutar_campanas y ejecuta esta celda para reproducir el informe.")
 """
 
 
@@ -133,34 +182,35 @@ def construir():
             "# Búsqueda de configuraciones de prompts bajo presupuesto limitado\n"
             "Análisis y Diseño de Algoritmos · UNAL 2026-2\n\n"
             "Este cuaderno usa el oráculo sintético y funciona en CPU. "
-            "Puedes subir el archivo `.ipynb` directamente a Colab.\n",
+            "En Colab, prepara el entorno una vez y después edita y ejecuta la demostración. "
+            "La campaña larga se ejecuta aparte desde la última celda.\n",
             "portada"),
-        celda_md(
-            "## Preparar el entorno\n"
-            "Ejecuta esta celda una vez por sesión. Prepara el simulador a partir del código "
-            "integrado en el cuaderno.\n",
-            "preparar"),
+        celda_md("## Paso 1. Preparar el entorno (una vez por sesión)", "preparacion"),
         celda_codigo(preparacion, "entorno"),
         celda_md(
-            "## Demostración en vivo\n"
-            "Cambia los campos y ejecuta esta misma celda. La tabla y las gráficas se generan "
+            "## Paso 2. Demostración en vivo: cambia los campos y ejecuta esta misma celda\n"
+            "La tabla y las gráficas se generan "
             "debajo del formulario.\n\n"
             "- **B** fija el máximo de consultas nuevas por heurística.\n"
             "- **n** elige cuántas instancias se usan para la búsqueda.\n"
             "- **semilla** fija la generación de las instancias y los sorteos de los métodos.\n"
-            "- **espacio** indica las opciones por ranura, de 1 a 8, en orden Rol, Estrategia, "
-            "Formato, Estilo y Cierre. Su producto es el número total de configuraciones **C**.\n"
-            "- **metodos** permite escoger uno o varios de estos nombres separados por comas. "
-            "Exhaustiva, Con poda, Uniforme, Rondas, Rondas muestra, Aleatoria y Local.\n\n"
+            "El documento Word usa Rol, Estrategia, Formato, Verificación y Recordatorio. "
+            "En el oráculo del curso, Verificación y Recordatorio se fundieron en Cierre "
+            "y se añadió Estilo. El producto de las cinco opciones determina |C|. "
+            "Marca los métodos que quieras comparar.\n\n"
             "En la tabla, las opciones de cada configuración se numeran desde cero. "
             "Para ver el efecto del presupuesto, compara el caso inicial con **B = 1152** "
             "sin cambiar los demás campos.\n",
             "demostracion"),
         celda_codigo(FORMULARIO, "formulario"),
+        celda_md("## Caso pequeño de la sección 2.1\n"
+                 "Una regla vacía admite cualquier opción. Cambia P2 a Rol=1 para "
+                 "comparar las cuatro configuraciones con el ejemplo inicial.", "ejemplo"),
+        celda_codigo(PEQUENO, "pequeno"),
         celda_md(
             "## Reproducir los experimentos del informe\n"
-            "Ejecuta la celda para mostrar el botón **Ejecutar ambas campañas**. Pulsa el "
-            "botón para correr la campaña principal y el cotejo histórico con los parámetros "
+            "Marca ejecutar_campanas y ejecuta la celda para correr la campaña "
+            "principal y el cotejo histórico con los parámetros "
             "del informe. La corrida puede tomar varios minutos en CPU y produce CSV, tablas "
             "y las seis figuras del informe en el directorio temporal de esta sesión.\n",
             "experimentos"),

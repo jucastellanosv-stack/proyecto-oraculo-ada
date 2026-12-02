@@ -1,0 +1,203 @@
+\section{B. Descarte por rondas (Successive Halving)}\label{sec:rondas}
+
+La idea es repartir una muestra pequeña a todas las candidatas, conservar la mejor mitad y ampliar las
+observaciones de las sobrevivientes. Es un descarte iterativo por rondas con muestras crecientes: cada ronda
+reduce las candidatas a la mitad (como la búsqueda binaria reduce el intervalo) mientras la muestra se
+duplica. El enunciado lo llama «divide y vencerás por rondas», pero no se combinan subproblemas: es más
+preciso describirlo como reducir y vencer por un factor constante. Es una adaptación didáctica
+de~\cite{jamieson}, no una aplicación automática de sus teoremas: sus garantías suponen pérdidas que
+convergen y un presupuesto por ronda que aquí no se cumplen literalmente, así que no las invocamos.
+Es además el reparto \emph{adaptativo} del enunciado (sección~\ref{sec:reparto}).
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+\multicolumn{2}{c}{\textsc{Rondas}} \\
+\midrule
+Entrada & Candidatas iniciales (todas las de $\C$, o una muestra de $a_0$) en orden lexicográfico; instancias $P_1,\dots,P_n$; $B$; $n_0\ge1$. \\
+Salida & Ganadora, aciertos y muestra $t$ de la última ronda completa; si no cabe ninguna ronda, «sin ganador» con aciertos y muestra 0, $Q=0$ y sobrante $B$. Además $Q$, registro con $m_c$ y estado. \\
+Variables & \textit{activos}, \textit{anterior} $=t_{r-1}$ (inicia en 0), \textit{objetivo} $=t_r$, \textit{ganador}. \\
+Desempate & Ordenar por puntaje descendente y, en empate, por orden lexicográfico; se conservan las primeras $\lceil a_r/2\rceil$. \\
+Parada & (1) la ronda siguiente no cabe en el saldo; (2) queda una sola candidata; (3) $t_r=n$. \\
+Precondiciones & $C,n,n_0\ge1$, $B\ge0$; memoria vacía. \\
+\bottomrule
+\end{tabularx}
+\caption{Contrato del descarte por rondas.}
+\end{table}
+
+\begin{algorithm}[H]
+\caption{Descarte por rondas}\label{alg:rondas}
+\small
+\begin{algorithmic}[1]
+\Function{Rondas}{$\mathit{candidatas},P,B,n_0$}
+  \State $\mathit{activos}\gets\mathit{candidatas}$; $\mathit{anterior}\gets0$; $\mathit{objetivo}\gets\min(n_0,n)$; $\mathit{ganador}\gets$ sin ganador
+  \While{$\mathit{activos}$ no esté vacío}
+    \State $\mathit{costo}\gets|\mathit{activos}|\cdot(\mathit{objetivo}-\mathit{anterior})$
+    \If{$\mathit{costo}>B-\mathit{usadas}$}
+      \If{$\mathit{ganador}$ es sin ganador} \Return sin ganador, muestra 0, $Q=0$ \Comment{no cupo ni la ronda 0}\EndIf
+      \State \Return $\mathit{ganador}$, presupuesto agotado \Comment{el sobrante queda sin usar}
+    \EndIf
+    \ForAll{$c\in\mathit{activos}$}
+      \State $\mathit{puntaje}[c]\gets\sum_{j=1}^{\mathit{objetivo}}\Call{Consultar}{c,j}$ \Comment{solo $j>\mathit{anterior}$ son nuevas}
+    \EndFor
+    \State ordenar $\mathit{activos}$ por puntaje descendente y, en empate, por orden lexicográfico
+    \State $\mathit{ganador}\gets$ primer elemento de $\mathit{activos}$
+    \If{$|\mathit{activos}|=1$ \textbf{o} $\mathit{objetivo}=n$} \Return $\mathit{ganador}$, completo \EndIf
+    \State conservar los primeros $\lceil|\mathit{activos}|/2\rceil$
+    \If{$|\mathit{activos}|=1$} \Return $\mathit{ganador}$, completo \EndIf
+    \State $\mathit{anterior}\gets\mathit{objetivo}$; $\mathit{objetivo}\gets\min(n,2\cdot\mathit{objetivo})$
+  \EndWhile
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{invariante}[Rondas]\label{inv:rondas}
+Al iniciar la ronda $r$ (si no hubo parada): (a) hay $a_r=\lceil a_0/2^r\rceil$ activas, es decir,
+$a_{r+1}=\lceil a_r/2\rceil$; (b) cada activa tiene en memoria las respuestas a las instancias
+$1,\dots,t_{r-1}$, con $t_{-1}=0$ y $t_r=\min(n,n_0 2^r)$; (c) $\mathit{usadas}=\sum_{s<r}a_s(t_s-t_{s-1})\le B$.
+\end{invariante}
+
+(a) vale porque para todo real $x$, $\lceil\lceil x\rceil/2\rceil=\lceil x/2\rceil$: ambos son el menor entero $h$ con
+$2h\ge x$. (b) vale porque la ronda anterior evaluó a todas sus activas en $1,\dots,t_{r-1}$ y descartar no
+borra memoria. (c) vale porque cada ronda se financia completa antes de empezar. De (b) se sigue que la
+ronda $r$ solo paga las instancias $t_{r-1}+1,\dots,t_r$ de cada activa: su costo es exactamente
+$a_r(t_r-t_{r-1})$. Las lecturas de memoria de esa ronda son $a_rt_{r-1}$.
+
+\paragraph{Paradas.} (1) \emph{Presupuesto}: la ronda siguiente no cabe en el saldo; se devuelve el ganador
+de la última ronda terminada y el sobrante queda sin usar; si no cabe ni la ronda 0
+($B<a_0\min(n_0,n)$), no hay ganador. (2) \emph{Muestra completa}: se llegó a $t_r=n$; repetir instancias
+deterministas no aporta información (con un modelo a temperatura 0 el oráculo es determinista y su caché
+las devolvería sin costo). (3) \emph{Una sola candidata}.
+
+\paragraph{Rondas sobre una muestra.} Con el tope del cuaderno, $B=10\,000<Cn_0=65\,536$: las rondas no
+pueden pagar ni la primera muestra de las 32\,768 configuraciones. La variante \emph{rondas sobre una
+muestra} sortea, con la semilla, $a_0$ configuraciones sin repetición, donde $a_0$ es la mayor potencia de
+dos (o $C$, si cabe) cuyo plan completo cuesta a lo sumo $B$, y les aplica el mismo algoritmo. Con
+$B=10\,000$ y $n=100$ resulta $a_0=1\,024$, con un plan de 7\,744 consultas (tabla~\ref{tab:rondas}).
+
+\subsection{Prueba de escritorio y riesgo}
+
+Cuatro configuraciones $A=00$, $B=01$, $C=10$, $D=11$ y cuatro instancias; $n_0=1$ y presupuesto suficiente.
+$P_1$ acepta 00 y 01; $P_2$, $P_3$ y $P_4$ aceptan solo 10.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccccccc}
+\toprule
+Config. & $P_1$ & $P_2$ & $P_3$ & $P_4$ & Ronda 0 ($t=1$) & Ronda 1 ($t=2$) & Total real \\
+\midrule
+$A=00$ & 1 & 0 & 0 & 0 & 1 & 1/2 & 1/4 \\
+$B=01$ & 1 & 0 & 0 & 0 & 1 & 1/2 & 1/4 \\
+$C=10$ & 0 & 1 & 1 & 1 & 0 (descartada) & --- & 3/4 \\
+$D=11$ & 0 & 0 & 0 & 0 & 0 (descartada) & --- & 0/4 \\
+\bottomrule
+\end{tabular}
+\caption{Traza de las rondas donde la mejor se descarta temprano (\codigo{validar.py}, prueba 6).}
+\label{tab:traza-rondas}
+\end{table}
+
+Ronda 0: $4\cdot1=4$ consultas; sobreviven $A$ y $B$. Ronda 1: cada sobreviviente solo necesita $P_2$:
+$2\cdot(2-1)=2$ consultas. $A$ y $B$ empatan con 1/2, se conserva $\lceil2/2\rceil=1$ y gana $A$ por orden.
+Total $4+2=6$ consultas, con $m_c=(2,2,1,1)$. Sin embargo $C$, descartada en la primera ronda, era la mejor
+con 3/4: la selección temprana con muestras pequeñas no garantiza el óptimo. Con el criterio todo-o-nada y
+muestras de 2 instancias hay muchísimos empates en 0; el cuaderno del curso advierte justamente que «con
+menos [de 100 instancias], los pasos cerca del piso se confunden con cero».
+
+\subsection{Conteo con redondeos, memoria y saldo}
+
+Con $a_{r+1}=\lceil a_r/2\rceil$, $t_r=\min(n,n_0 2^r)$ y $t_{-1}=0$, el número exacto de consultas nuevas en las
+$s$ rondas completas es
+\[
+Q_{\mathrm{rondas}}=\sum_{r=0}^{s-1}a_r\,(t_r-t_{r-1}).
+\]
+La tabla~\ref{tab:rondas-saldo} desarrolla el caso principal ronda por ronda: activas, tamaño de muestra,
+nuevas preguntas por candidata, gasto de la ronda, gasto acumulado, saldo y, para contrastar, el modelo
+ideal sin memoria que vuelve a cobrar la muestra entera ($a_rt_r$ por ronda).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{rrrrrrrrr}
+\toprule
+ & & & & \multicolumn{3}{c}{Con caché (implementación)} & \multicolumn{2}{c}{Sin caché (ideal)} \\
+\cmidrule(lr){5-7}\cmidrule(lr){8-9}
+$r$ & $a_r$ & $t_r$ & $t_r-t_{r-1}$ & gasto & acumulado & saldo & $a_rt_r$ & acumulado \\
+\midrule
+0 & 32\,768 & 2 & 2 & 65\,536 & 65\,536 & 196\,608 & 65\,536 & 65\,536 \\
+1 & 16\,384 & 4 & 2 & 32\,768 & 98\,304 & 163\,840 & 65\,536 & 131\,072 \\
+2 & 8\,192 & 8 & 4 & 32\,768 & 131\,072 & 131\,072 & 65\,536 & 196\,608 \\
+3 & 4\,096 & 16 & 8 & 32\,768 & 163\,840 & 98\,304 & 65\,536 & 262\,144 \\
+4 & 2\,048 & 32 & 16 & 32\,768 & 196\,608 & 65\,536 & 65\,536 & 327\,680 \\
+5 & 1\,024 & 64 & 32 & 32\,768 & 229\,376 & 32\,768 & 65\,536 & 393\,216 \\
+6 & 512 & 100 & 36 & 18\,432 & 247\,808 & 14\,336 & 51\,200 & 444\,416 \\
+\midrule
+\multicolumn{5}{l}{Total y saldo final con $B=8C=262\,144$} & 247\,808 & 14\,336 & & 444\,416 \\
+\bottomrule
+\end{tabular}
+\caption{Rondas con $C=32\,768$, $n=100$, $n_0=2$ y $B=8C=262\,144$, calculadas con \codigo{plan\_rondas}.
+Para tras la ronda 6 porque $t_6=n$. El modelo sin caché no cabría en $B$ (444\,416 $>$ 262\,144). Es el control
+del código actual: las cinco corridas del caso principal gastan exactamente 247\,808
+(tabla~\ref{tab:principal}).}
+\label{tab:rondas-saldo}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\resizebox{\linewidth}{!}{\input{fuente/tablas/tabla_rondas}}
+\caption{Rondas con $n=100$ y $n_0=2$ en los tres escenarios que usan rondas completas, calculadas con el
+planificador. En los tres casos el plan completo cabe en el $B$ indicado; con el tope del cuaderno, $a_0=1\,024$
+es el mayor tamaño que permite nuestra regla de potencias de dos.}
+\label{tab:rondas}
+\end{table}
+
+\paragraph{Ejemplo de tablero.} Para practicar a mano conviene el caso pequeño del informe anterior:
+$C=144$, $n=150$, $n_0=2$ (tabla~\ref{tab:rondas144}). Con presupuesto suficiente se requieren 1\,260
+consultas; con $B=1\,152$ se gastan 1\,024, sobran 128 y la ronda siguiente costaría 192.
+
+\begin{table}[H]
+\centering\small
+\input{fuente/tablas/tabla_rondas_144}
+\caption{Rondas con $C=144$, $n=150$, $n_0=2$ (parámetros del informe anterior). $\dagger$: primera ronda que
+no cabe en $B=1\,152$; desde ahí el método se detiene y devuelve la ganadora de la ronda 5.}
+\label{tab:rondas144}
+\end{table}
+
+\paragraph{Efecto de cada detalle.}
+\begin{itemize}
+\item \emph{Redondeo}: con 9 activas se conservan $\lceil9/2\rceil=5$; nunca se descarta más de la mitad.
+Cuesta una candidata extra por ronda impar. Con $C=32\,768=2^{15}$ todas las mitades son exactas.
+\item \emph{Tope $n$}: la muestra deseada 128 supera las 100 instancias; la última ronda solo agrega
+$100-64=36$ instancias por sobreviviente.
+\item \emph{Memoria}: sin reutilizar, cada ronda pagaría la muestra completa, $\sum_ra_rt_r=444\,416$
+consultas para $C=32\,768$, casi el doble de 247\,808.
+\item \emph{Ordenación}: el desempate lexicográfico hace el resultado reproducible; ordenar cuesta
+$O(a_r\log a_r)$ comparaciones por ronda, $O(C\log C)$ en total.
+\end{itemize}
+
+\paragraph{Contraste con el enunciado.} El enunciado suma
+$\sum_{r=0}^{\log_2C-1}\frac{C}{2^r}\cdot n_02^r=Cn_0\log_2C$. Esa fórmula supone (i) $C$ potencia de 2, (ii) que
+cada ronda vuelve a pagar la muestra completa (sin memoria) y (iii) que nunca se alcanza el tope $n$.
+Además mezcla dos tamaños: dice $C=144$ pero sustituye 3\,840 y cita 91\,444. El producto continuo es
+$3\,840\cdot2\cdot\log_23\,840\approx91\,444{,}92$, que no es entero; si se redondea hacia arriba el número de
+rondas, el producto idealizado es $3\,840\cdot2\cdot\lceil\log_23\,840\rceil=3\,840\cdot2\cdot12=92\,160$. Ninguno de
+los dos constituye por sí solo un conteo de rondas discretas: con 3\,840 candidatas, $\lceil a_r/2\rceil$ y el tope $n$,
+el número de candidatas por ronda no es $C/2^r$ y el gasto depende de la memoria. Para el caso del curso,
+$C=2^{15}$: la fórmula del enunciado da $32\,768\cdot2\cdot15=983\,040$; con memoria y sin tope,
+$Cn_0(R+1)/2=524\,288$; sin memoria pero con tope, 444\,416; y con memoria y tope $n=100$, que es lo que
+ejecutamos, 247\,808. Ninguna de las convenciones de cobro calculadas aquí produce 91\,444.
+
+\paragraph{Orden de crecimiento.} Si $C=2^R\ge2$, el presupuesto alcanza y $n\ge n_02^{R-1}$ (el tope no
+actúa), se hacen $R$ rondas y
+\[
+Q=Cn_0+\sum_{r=1}^{R-1}\frac{C}{2^r}\bigl(n_02^r-n_02^{r-1}\bigr)=Cn_0+\sum_{r=1}^{R-1}\frac{Cn_0}{2}
+=Cn_0\,\frac{R+1}{2}=\Theta(Cn_0\log C).
+\]
+Sin memoria serían $Cn_0R$; la razón entre ambos, $2R/(R+1)$, tiende a 2. Con $C=1$ se intenta una sola
+muestra de $\min(n,n_0)$. Para todo $C\ge1$, con techos y también cuando el tope o $B$ cortan,
+$Q=O\bigl(Cn_0(1+\log C)\bigr)$; si $n_0$ es fijo se absorbe en la constante. La afirmación del enunciado de que
+el costo es «independiente de $n$» describe esa cota, pero el tope también da $Q\le Cn$ porque cada pareja
+se paga una vez, y siempre $Q\le B$. El tiempo incluye además enumerar las $a_0$ candidatas
+($\Theta(a_0d)$), las lecturas $\sum_ra_rt_{r-1}$ y la ordenación: $O(Cn_0\log C+C\log C)$ para $d$ fijo.
+
+\paragraph{Relación con los temas del curso.} Reducir y vencer por un factor constante, sumatorias con
+techos, invariante de ciclo y reutilización de resultados (memoización de la caché).

@@ -1,0 +1,64 @@
+\section{Anexo: guía de sustentación}\label{sec:sustentacion}
+
+\subsection{Ruta de práctica de 18 minutos para el grupo}
+
+La ruta cabe en el rango de 15 a 20 minutos del enunciado. Cada bloque indica qué se muestra y qué debe
+poder deducirse en el tablero sin notas. Conviene ensayarla dos veces con cronómetro.
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{3.2cm}X}
+\toprule
+Minutos & Bloque & Qué se muestra o se deduce \\
+\midrule
+0--2 & Problema & Una configuración elige una opción por categoría; cada pareja nueva cuesta una consulta; éxito todo-o-nada. Tabla~\ref{tab:ejemplo}: 4 configuraciones, 12 parejas, desempate 00. \\
+2--4 & Formalización & $C=\prod k_i$ por el principio de multiplicación; entrada, salida ($c^*$, $m_j$, $Q\le B$), objetivo; cuatro precisiones y cuatro unidades de costo. \\
+4--7 & Exacto en el tablero & $Q=\sum_c\sum_j1=Cn$ desde los dos ciclos; tiempo $C(\alpha+n\beta)\le T\le C(\alpha+n(\beta+\gamma d))$, $\Theta(Cn)$ con $d$ fijo; 3\,276\,800 en el caso del curso. \\
+7--10 & Poda & $U(p)$, lema de la instancia incompatible, por qué se poda con igualdad; traza de la tabla~\ref{tab:traza-poda} (8 consultas, 8 revisiones, una rama podada); caso favorable y sin poda. \\
+10--12 & Rondas & Tabla~\ref{tab:rondas144} a mano: $\lceil a_r/2\rceil$, $t_r=\min(n,n_02^r)$, costo $a_r(t_r-t_{r-1})$, 1\,024 con $B=1\,152$; por qué 91\,444 no es un conteo de rondas. \\
+12--13 & Local y uniforme & Vecino de una coordenada; contraejemplo 00 frente a 11; $Q=Cm$ y la cota aditiva $(n-m)/n$. \\
+13--16 & Demo en vivo & Colab: preparar, luego $B=576\to1152$ con $n=100$ (Local 500$\to$1\,100, Rondas muestra 448$\to$1\,132, referencia reutilizada); $n=50$ (referencia recalculada); caso pequeño con $P_2$: Rol$=0\to$Rol$=1$ (ganadora 00$\to$11). \\
+16--18 & Resultados y límites & Figura~\ref{fig:tiempo-n} frente a $\Theta(Cn)$; figura~\ref{fig:presupuesto} (adaptativo frente a uniforme); sobreajuste; NP-dureza: qué versión queda demostrada; simulador, no GPU. \\
+\bottomrule
+\end{tabularx}
+\caption{Ruta de práctica para la sustentación grupal.}
+\end{table}
+
+\subsection{Preguntas individuales}
+
+Cada integrante debe poder responder sin notas. La respuesta esperada está en una línea.
+
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{¿Por qué la exhaustiva hace exactamente $Cn$ consultas?} Dos ciclos anidados, $C$ hojas por $n$
+instancias, una consulta por iteración interna y memoria vacía: $\sum_c\sum_j1=Cn$, igual en mejor y peor caso.
+\item \textbf{¿Qué cuenta $U(p)$ y por qué es una cota superior?} Las instancias compatibles con el prefijo;
+una instancia incompatible no se recupera al extender, así que ninguna hoja descendiente acierta más.
+\item \textbf{¿Por qué se puede podar cuando $U(p)=M$ y no solo cuando $U(p)<M$?} Una hoja bajo $p$ a lo
+sumo empata, y por el orden lexicográfico sería posterior a la mejor actual, que el desempate conserva.
+\item \textbf{¿Cuándo no poda nada el backtracking?} Cuando todo prefijo interno tiene $U=n$ mayor que los
+aciertos de cualquier hoja: $Q=Cn$ y además $A=n\sum_{\ell<d}P_\ell$ revisiones.
+\item \textbf{¿Qué certifica la poda y qué no?} El óptimo empírico sobre las $n$ instancias si termina sin
+agotar $B$; no la precisión esperada ni la de validación, y no aplica al oráculo real, que no muestra reglas.
+\item \textbf{Calcula la ronda 3 de la tabla de 144.} $a_3=18$, $t_3=16$, $t_3-t_2=8$, costo $18\cdot8=144$,
+acumulado 720, saldo con $B=1\,152$: 432.
+\item \textbf{¿Por qué con $B=1\,152$ las rondas gastan 1\,024 y no 1\,152?} La ronda 6 costaría 192 y solo
+quedan 128: ninguna ronda se paga a medias, así que sobran 128.
+\item \textbf{¿Qué hace la caché en las rondas?} La ronda $r$ solo paga las instancias $t_{r-1}+1..t_r$; sin
+caché se pagarían $\sum a_rt_r$ (444\,416 en vez de 247\,808 en el caso principal).
+\item \textbf{¿Qué pasa con $B=10\,000$ en el caso del curso?} Uniforme y rondas completas quedan sin ganador
+($B<C$ y $B<Cn_0$); local, rondas sobre muestra y aleatoria sí funcionan.
+\item \textbf{Si se duplica $B$ de 576 a 1\,152 en la demo, ¿qué cambia?} Cada heurística corre con el nuevo
+saldo (Local 500$\to$1\,100, Rondas muestra 448$\to$1\,132); la referencia exhaustiva es la misma instancia y se
+reutiliza fuera de $B$.
+\item \textbf{Si se cambia $n$ o la semilla, ¿qué cambia?} Cambia la instancia: la referencia se recalcula y
+todos los métodos se repiten; con $n=50$ y $B=1\,152$, Local gasta 800 y Rondas muestra 954.
+\item \textbf{Si en el caso pequeño $P_2$ pasa de Rol$=0$ a Rol$=1$, ¿qué cambia?} Los aciertos pasan de
+2, 2, 1, 2 a 1, 1, 2, 3 y la ganadora de 00 (por desempate) a 11 (máximo único).
+\item \textbf{¿Por qué la búsqueda local puede fallar?} Solo mira vecinos que difieren en una coordenada y
+acepta mejoras estrictas: si la mejora exige cambiar dos ranuras a la vez, se queda en un óptimo local.
+\item \textbf{¿Qué garantiza la cota aditiva del reparto uniforme?} Que sobre el lote de búsqueda la ganadora
+queda a lo sumo $n-m$ aciertos del óptimo; nada sobre la precisión futura.
+\item \textbf{¿Qué versión del problema es NP-difícil?} La disyuntiva generalizada y la conjuntiva, ambas
+con $d$ variable; con $d=5$ fijo la fuerza bruta es polinomial.
+\end{enumerate}

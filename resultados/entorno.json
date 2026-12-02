@@ -2,10 +2,10 @@
   "campana": "principal",
   "python": "3.13.18",
   "implementacion": "CPython",
-  "sistema": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+  "sistema": "Linux-6.18.44-fc-v1098-x86_64-with-glibc2.39",
   "procesador": "x86_64",
   "cpus": 4,
-  "fecha": "2026-11-25 22:41:25",
+  "fecha": "2026-12-02 02:42:52",
   "semillas": [
     11,
     22,
@@ -33,5 +33,12 @@
     "peso_preferida": 4
   },
   "medida": "tiempo transcurrido (reloj de pared) con time.perf_counter; ejecución en CPU, sin GPU",
-  "matplotlib": "3.11.2"
+  "matplotlib": "3.10.9",
+  "tiempos_campana_s": {
+    "generacion": 0.0500582149982165,
+    "busqueda": 143.82128371500062,
+    "validacion": 0.011870029002466254,
+    "dibujo": 2.026744409999992,
+    "total_pared": 146.96228548399995
+  }
 }
