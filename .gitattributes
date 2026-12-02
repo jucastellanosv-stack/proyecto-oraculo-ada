@@ -1,6 +1,9 @@
+# Finales de línea: el repositorio guarda LF y Git los normaliza al confirmar.
 * text=auto
+# Código, guiones y cuaderno siempre con LF, también en Windows.
 *.py text eol=lf
 *.sh text eol=lf
 *.ipynb text eol=lf
+# Archivos binarios: el informe compilado y las figuras no se comparan como texto.
 *.pdf binary
 *.png binary
