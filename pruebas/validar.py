@@ -293,6 +293,18 @@ rp = pa.backtracking_poda(k, preguntas)
 comprobar(rp.consultas == pa.producto(k) * n and rp.revisiones == pa.cota_revisiones(k, n)
           and rp.podadas == 0,
           "Peor caso de la poda: Q = C*n = 384 y revisiones = n*sum P_l = 8*(2+6+12) = 160 (cotas alcanzadas)")
+rx, _ = pa.exhaustiva(k, preguntas)
+comprobar((rp.config, rp.aciertos_sel) == (rx.config, rx.aciertos_sel),
+          "Peor caso de la poda: misma ganadora y mismo desempate que la exhaustiva")
+
+# 13b. Caso favorable de la poda: la primera hoja acierta todo, Q = k_d*n y A = n*sum_{l<d} k_l.
+preguntas = [tuple(solo(0) for _ in k)] * n
+rp = pa.backtracking_poda(k, preguntas)
+rx, _ = pa.exhaustiva(k, preguntas)
+comprobar((rp.consultas, rp.revisiones, rp.podadas, rp.extra["hojas_evaluadas"]) == (32, 56, 4, 4)
+          and (rp.config, rp.aciertos_sel) == (rx.config, rx.aciertos_sel) == ((0, 0, 0, 0), 8)
+          and rx.consultas == 384,
+          "Caso favorable de la poda: Q = k_d*n = 32, A = n*(2+3+2) = 56, misma ganadora que la exhaustiva (384)")
 
 # 14. Cota de la búsqueda local con memoria y límite de pasadas.
 ok = True
