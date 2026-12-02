@@ -72,6 +72,9 @@ def probar(ejecutar, temporal):
         filas = re.findall(r"<tr>(<td>.*?)</tr>", html)
         celdas = [re.findall(r"<td>(.*?)</td>", f) for f in filas]
         assert [f[0] for f in celdas] == ["00", "01", "10", "11"]
+        assert "<th>Elegida por</th>" in html
+        assert [f[-1] for f in celdas] == [
+            "Exhaustiva, Con poda, Local" if f[0] == ganadora else "—" for f in celdas]
         assert [int(f[4]) for f in celdas] == esperados
         assert any(f"Exhaustiva: {ganadora}" in s.get("text", "") for s in salidas)
         assert any("image/png" in s.get("data", {}) for s in salidas)
@@ -82,6 +85,10 @@ def probar(ejecutar, temporal):
 def principal():
     cuaderno = nbformat.read(CUADERNO, as_version=4)
     indices = {c.id: i for i, c in enumerate(cuaderno.cells)}
+    assert list(indices) == ["portada", "preparacion", "entorno", "demostracion",
+                             "formulario", "ejemplo", "pequeno", "experimentos", "campanas"]
+    assert cuaderno.cells[1].source.startswith("## Paso 1. Preparar el entorno")
+    assert cuaderno.cells[3].source.startswith("## Paso 2. Demostración en vivo")
     with TemporaryDirectory() as carpeta:
         cliente = NotebookClient(cuaderno, kernel_name="python3", timeout=120,
                                  resources={"metadata": {"path": carpeta}})

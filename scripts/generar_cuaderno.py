@@ -130,13 +130,19 @@ def reproducir_informe():
     carpeta = RUTA_ADA / "reproduccion"
     resultados = carpeta / "resultados"
     tablas = carpeta / "tablas"
-    for argumentos in (
-        ("src/proyecto_ada.py", resultados),
-        ("src/proyecto_ada.py", resultados / "anterior", "anterior"),
-        ("src/tablas_informe.py", resultados, tablas),
+    for paso, argumentos in (
+        ("campaña principal", ("src/proyecto_ada.py", resultados)),
+        ("campaña anterior", ("src/proyecto_ada.py", resultados / "anterior", "anterior")),
+        ("tablas del informe", ("src/tablas_informe.py", resultados, tablas)),
     ):
-        print(f"Ejecutando {argumentos[0]}…", flush=True)
-        subprocess.run([sys.executable, *argumentos], cwd=RUTA_ADA, check=True)
+        print(f"Ejecutando {paso}…", flush=True)
+        salida = subprocess.run([sys.executable, *argumentos], cwd=RUTA_ADA,
+                                capture_output=True, text=True)
+        if salida.returncode:
+            print(f"Falló el paso {paso} (código {salida.returncode}).")
+            for linea in salida.stderr.splitlines()[-20:]:
+                print(linea)
+            return
     for ruta in sorted(resultados.glob("fig[1-6]_*.png")):
         display(Image(filename=str(ruta), width=760))
     archivo = Path(shutil.make_archive(str(RUTA_ADA / "campanas"), "zip", carpeta))
@@ -176,12 +182,14 @@ def construir():
             "# Búsqueda de configuraciones de prompts bajo presupuesto limitado\n"
             "Análisis y Diseño de Algoritmos · UNAL 2026-2\n\n"
             "Este cuaderno usa el oráculo sintético y funciona en CPU. "
-            "Puedes subir el archivo `.ipynb` directamente a Colab.\n",
+            "En Colab, prepara el entorno una vez y después edita y ejecuta la demostración. "
+            "La campaña larga se ejecuta aparte desde la última celda.\n",
             "portada"),
+        celda_md("## Paso 1. Preparar el entorno (una vez por sesión)", "preparacion"),
         celda_codigo(preparacion, "entorno"),
         celda_md(
-            "## Demostración en vivo\n"
-            "Cambia los campos y ejecuta esta misma celda. La tabla y las gráficas se generan "
+            "## Paso 2. Demostración en vivo: cambia los campos y ejecuta esta misma celda\n"
+            "La tabla y las gráficas se generan "
             "debajo del formulario.\n\n"
             "- **B** fija el máximo de consultas nuevas por heurística.\n"
             "- **n** elige cuántas instancias se usan para la búsqueda.\n"

@@ -198,27 +198,32 @@ def mostrar_pequeno(reglas, B, metodos):
         raise ValueError("Marca al menos un método.")
     preguntas, tabla = pa.tabla_caso_pequeno(reglas)
     nombres = {c: f"{c[0]}{c[2]}" for c in tabla}
-    filas = []
-    for c, puntos in tabla.items():
-        valores = (nombres[c], *puntos, sum(puntos), porcentaje(sum(puntos) / 3))
-        filas.append("<tr>" + "".join(f"<td>{v}</td>" for v in valores) + "</tr>")
-    titulos = ("Rol y Formato", "P1", "P2", "P3", "Aciertos", "Precisión")
-    display(HTML("<table><tr>" + "".join(f"<th>{t}</th>" for t in titulos) + "</tr>"
-                 + "".join(filas) + "</table>"))
     corredores = {"Exhaustiva": lambda: pa.exhaustiva(pa.K_PEQUENO, preguntas, B)[0],
                   "Con poda": lambda: pa.backtracking_poda(pa.K_PEQUENO, preguntas, B),
                   "Local": lambda: pa.busqueda_local(pa.K_PEQUENO, preguntas, B)}
     print("Los exactos recorren las hojas en orden lexicográfico y conservan la primera "
           "en empate. Local parte de 00 y solo acepta mejoras estrictas.")
-    ganadoras = set()
+    ganadoras = {}
     for metodo in metodos:
         r = corredores[metodo]()
         print(f"{metodo}: {nombres.get(r.config, 'sin ganador')} ({r.estado})")
-        ganadoras.add(r.config)
+        ganadoras.setdefault(r.config, []).append(metodo)
+    filas = []
+    for c, puntos in tabla.items():
+        valores = (nombres[c], *puntos, sum(puntos), porcentaje(sum(puntos) / 3),
+                   ", ".join(ganadoras.get(c, [])) or "—")
+        filas.append("<tr>" + "".join(f"<td>{v}</td>" for v in valores) + "</tr>")
+    titulos = ("Rol y Formato", "P1", "P2", "P3", "Aciertos", "Precisión", "Elegida por")
+    display(HTML("<table><tr>" + "".join(f"<th>{t}</th>" for t in titulos) + "</tr>"
+                 + "".join(filas) + "</table>"))
     fig, ax = plt.subplots()
-    ax.bar(list(nombres.values()), [sum(v) for v in tabla.values()],
+    barras = ax.bar(list(nombres.values()), [sum(v) for v in tabla.values()],
            color=["#17629b" if c in ganadoras else "#aaaaaa" for c in tabla])
+    ax.bar_label(barras, padding=3)
+    titulo = " · ".join(f"{' y '.join(ms)}: {nombres.get(c, 'sin ganador')}"
+                        for c, ms in ganadoras.items())
     ax.set(xlabel="Rol y Formato", ylabel="Aciertos", yticks=range(4),
-           title="Configuraciones elegidas por los métodos en azul")
+           title=titulo, ylim=(0, max(3, max(sum(v) for v in tabla.values())) + 0.4))
+    fig.tight_layout()
     display(fig)
     plt.close(fig)
