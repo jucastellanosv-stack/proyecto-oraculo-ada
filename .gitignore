@@ -3,3 +3,10 @@ __pycache__/
 .venv/
 .ipynb_checkpoints/
 entrega.json
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
