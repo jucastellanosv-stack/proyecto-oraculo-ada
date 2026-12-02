@@ -592,6 +592,33 @@ def evaluar_reserva(config, reserva):
     return sum(cumple(config, q) for q in reserva) / len(reserva), len(reserva)
 
 
+K_PEQUENO = (2, 1, 2, 1, 1)
+
+
+def tabla_caso_pequeno(reglas):
+    """Convierte las reglas en máscaras y evalúa las cuatro configuraciones."""
+    preguntas = []
+    for j, regla in enumerate(reglas, 1):
+        mascaras = [3, 1, 3, 1, 1]
+        if not isinstance(regla, str):
+            raise ValueError(f"P{j} debe contener texto.")
+        for condicion in regla.split(",") if regla.strip() else ():
+            partes = [v.strip() for v in condicion.split("=")]
+            if len(partes) != 2 or partes[0] not in ("Rol", "Formato") or partes[1] not in ("0", "1"):
+                raise ValueError(f"P{j}: usa Rol=0 o Formato=1, con valores 0 o 1 y comas entre condiciones.")
+            i = CATEGORIAS.index(partes[0])
+            if mascaras[i] != 3:
+                raise ValueError(f"P{j}: la ranura {partes[0]} aparece dos veces.")
+            mascaras[i] = 1 << int(partes[1])
+        preguntas.append(tuple(mascaras))
+    tabla = {c: tuple(cumple(c, p) for p in preguntas) for c in configuraciones(K_PEQUENO)}
+    return preguntas, tabla
+
+
+def clave_referencia(k, n, semilla, n_reserva):
+    return k, n, semilla, n_reserva, P_RESTRINGIR, PESO_PREFERIDA
+
+
 def correr_caso(escenario, k, n, semilla, B, metodos=METODOS_8C, n0=N0_RONDAS,
                 m_local=None, limite_pasadas=LIMITE_PASADAS, n_reserva=N_RESERVA,
                 repeticiones=REPETICIONES_TIEMPO, cache_referencia=None, *,
@@ -608,7 +635,7 @@ def correr_caso(escenario, k, n, semilla, B, metodos=METODOS_8C, n0=N0_RONDAS,
     preferidas, busqueda, reserva = generar_instancia(k, n, semilla, n_reserva)
     C = producto(k)
     cache = cache_referencia if cache_referencia is not None else {}
-    clave = (k, n, semilla, n_reserva)
+    clave = clave_referencia(k, n, semilla, n_reserva)
     medir_exhaustiva = "Exhaustiva" in metodos and (
         not reutilizar_referencia_medida or repeticiones != 1)
     if clave not in cache or medir_exhaustiva:
