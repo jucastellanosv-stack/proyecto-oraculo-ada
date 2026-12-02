@@ -1,0 +1,37 @@
+\section{Introducción y objetivos}
+
+Una misma solicitud puede responderse de diferentes maneras si cambiamos las instrucciones que
+acompañan la pregunta: el rol que se le pide al modelo, la estrategia, el formato, el estilo o el cierre. Una
+\emph{configuración} es una selección de una opción en cada una de esas ranuras. Evaluar una configuración
+con un modelo de lenguaje consume tiempo de GPU; por eso interesa encontrar una buena configuración con
+un número limitado de consultas.
+
+El objetivo general es comparar procedimientos para elegir una configuración y explicar tanto su costo
+como la calidad de la solución. Para ello: (1) formalizamos las entradas, el presupuesto y el éxito;
+(2) implementamos un método exacto (con y sin poda) y varias estrategias de búsqueda o reparto;
+(3) contamos consultas, revisiones de reglas y tiempo por separado; (4) demostramos la reducción
+solicitada y delimitamos su alcance; (5) examinamos la variante de temperatura; y (6) medimos la calidad
+de cada heurística frente al óptimo exacto, como en la comparación de heurísticos y aproximados de las
+clases sobre el TSP.
+
+\paragraph{Fuentes y base de datos.} Usamos tres fuentes: (i) el enunciado del proyecto~\cite{enunciado},
+que gobierna el problema, las técnicas exigidas, los entregables y la calificación; (ii) el repositorio del curso,
+Proyecto Oráculo~\cite{oraculo}, que fija la estructura de ranuras, opciones, particiones de instancias, caché
+y el ejemplo de presupuesto; y (iii) el informe anterior del equipo, del que conservamos el simulador de
+respuestas y los métodos. La sección~\ref{sec:supuestos} registra en qué difieren y qué adoptamos.
+
+\paragraph{Alcance.} El oráculo del curso genera respuestas reales con un modelo de lenguaje (Qwen3-1.7B
+por defecto) en una GPU de Colab y las califica con verificadores de restricciones. En este entorno no hay
+GPU, así que simulamos las respuestas con reglas explícitas. Las conclusiones sobre precisión valen para el
+simulador. A modelo, semilla y lote fijos, se transfieren al oráculo los conteos de los métodos con asignación
+predeterminada (exhaustiva, uniforme, rondas y aleatoria) y la cota de consultas de la búsqueda local; el
+gasto efectivo de la búsqueda local depende de su trayectoria, y la poda usa reglas visibles que el oráculo
+no ofrece. Dejamos además una celda lista para ejecutar los mismos métodos con el oráculo real
+(sección~\ref{sec:ejecucion}); esa ejecución en GPU no se ha realizado.
+
+\paragraph{Sobre esta versión.} El paquete fuente original (código, cuaderno, \LaTeX{} y CSV) no estuvo
+disponible. El código se reconstruyó a partir del informe anterior y se comprobó de dos formas:
+\codigo{validar.py} ejecuta \NumComprobaciones{} comprobaciones de comportamiento, y una corrida con los
+parámetros del informe anterior reproduce sus 56 cifras no temporales al redondeo publicado
+(sección~\ref{sec:cotejo}). La fuente \LaTeX{} de este informe se reconstruyó a partir del PDF entregado,
+conservando su contenido académico; sus tablas y cifras experimentales se generan desde los CSV.

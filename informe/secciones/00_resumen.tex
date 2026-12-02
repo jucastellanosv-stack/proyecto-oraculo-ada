@@ -1,0 +1,24 @@
+\begin{abstract}
+Estudiamos cómo escoger una configuración de prompt, formada por una opción en cada una de varias
+ranuras, cuando cada evaluación (configuración, instancia) cuesta una consulta y el número de consultas
+está limitado por un presupuesto $B$. Tomamos la estructura del repositorio del curso (Proyecto Oráculo):
+cinco ranuras con ocho opciones, $C=8^5=32\,768$ configuraciones, $n=100$ instancias de búsqueda,
+87 de validación, puntuación todo-o-nada y caché de respuestas. Como no disponemos de GPU, las
+respuestas se simulan con reglas explícitas. Comparamos búsqueda exhaustiva, backtracking con poda por
+cota superior, descarte por rondas (\emph{Successive Halving}, sobre todo el espacio o sobre una muestra),
+búsqueda local por coordenadas, reparto uniforme y la búsqueda aleatoria del cuaderno del curso. Para
+cada método damos contrato, pseudocódigo, traza, corrección y conteo exacto o cota: $Q=Cn=3\,276\,800$
+para la exhaustiva completa; $Q=Hn\le Cn$ y $A\le n\sum_{\ell<d}P_\ell$ para la poda;
+$Q=\sum_r a_r(t_r-t_{r-1})$ para las rondas ($247\,808$ con $B=8C$); $Q\le\min(B,\,m\min(C,1+LS))$
+para la búsqueda local y $Q=Cm$ para el reparto uniforme. Demostramos además una cota aditiva
+de calidad para el reparto uniforme: sobre el lote de búsqueda, su brecha de precisión frente al óptimo
+es a lo sumo $(n-m)/n$. Probamos que una versión generalizada con reglas disyuntivas es NP-difícil
+(reducción desde Cobertura Máxima) y, como complemento, que las reglas conjuntivas del simulador
+también lo son cuando el número de ranuras es parte de la entrada (reducción desde MAX-CUT). Los
+tiempos de la exhaustiva crecen de forma aproximadamente lineal en $C$ y en $n$, compatible con
+$\Theta(Cn)$. Con el tope de 10\,000 consultas del cuaderno, el reparto uniforme y las rondas sobre todo
+el espacio no pueden ni empezar, y la búsqueda local obtiene, en esperanza, casi la misma precisión que el
+óptimo exacto con menos del 0,3\,\% de sus consultas. Una corrida aparte con los parámetros del informe
+anterior reproduce sus 56 cifras no temporales. Los tiempos son de pared en CPU y las precisiones son del
+simulador, no de un modelo real.
+\end{abstract}

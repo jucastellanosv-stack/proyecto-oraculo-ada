@@ -1,0 +1,127 @@
+\section{Modelo sintético y costo de la información}\label{sec:modelo}
+
+\paragraph{Qué tomamos del repositorio del curso.} Del oráculo tomamos la estructura: cinco ranuras de
+ocho opciones (\codigo{espacio()}, 32\,768 configuraciones con temperatura 0,0, el triple con las tres
+temperaturas), 100 instancias de búsqueda y 87 de validación (\codigo{datos\_visibles.json}), la puntuación
+todo-o-nada (una instancia con varias restricciones vale 0 si falla una) y la caché (evaluar no vuelve a
+generar una pareja configuración--instancia--semilla ya calculada). Del cuaderno tomamos el ejemplo de
+presupuesto: «Tope pedagógico» de 100 evaluaciones sobre las 100 instancias, es decir, 10\,000 consultas.
+El README advierte además que el oráculo tiene «una sola opción limpia entre ocho» por ranura. Nuestro
+experimento no usa esas instancias: genera sus propias instancias sintéticas en CPU con esas dimensiones.
+
+\paragraph{Qué simulamos.} En lugar del modelo de lenguaje, generamos las reglas de cada instancia con
+el generador del informe anterior. Para cada semilla se fija una opción preferida $\pi_i\in O_i$ por ranura,
+que hace el papel de la opción limpia. Cada instancia $j$ se genera ranura por ranura: con probabilidad
+$p=0{,}55$ la ranura queda restringida a una sola opción, $A_{j,i}=\{o\}$, donde $o$ se sortea con peso 4
+para $\pi_i$ y peso 1 para cada una de las otras; con probabilidad 0,45 se permiten todas, $A_{j,i}=O_i$.
+Una configuración acierta exactamente cuando cada opción pertenece al conjunto permitido de su ranura:
+\[
+x(c,j)=1\iff c_i\in A_{j,i}\ \text{para todo } i=1,\dots,d .
+\]
+En promedio se restringen $5\cdot0{,}55=2{,}75$ ranuras por instancia, cercano a las 2,45 restricciones por
+instancia de las particiones curadas del repositorio, aunque no es el mismo concepto.
+
+\paragraph{Precisión esperada.} Como las ranuras se sortean de forma independiente dentro de cada
+instancia,
+\[
+\Acc_{\mathrm{fut}}(c)=\prod_{i=1}^{d}\Bigl((1-p)+p\,\frac{w(c_i)}{k_i+3}\Bigr),\qquad
+w(c_i)=\begin{cases}4 & c_i=\pi_i\\ 1 & c_i\neq\pi_i,\end{cases}
+\]
+porque los pesos de una ranura suman $4+(k_i-1)=k_i+3$. Con $k_i=8$, el factor es 0,65 para la opción
+preferida y 0,5 para cada otra. La mejor configuración en esperanza (todas preferidas) vale
+$0{,}65^5\approx0{,}116$, y una configuración al azar, en promedio, $\bigl((0{,}65+7\cdot0{,}5)/8\bigr)^5\approx0{,}038$.
+El repositorio reporta, con el modelo real, menos del 5\,\% para una configuración al azar y un techo
+cercano al 24\,\%: nuestro simulador coincide en el primer dato y es más pesimista en el segundo. Con
+$p=0{,}50$ y peso 7, el techo teórico sería $0{,}75^5\approx0{,}237$, cercano al del repositorio, pero la media al
+azar subiría a $0{,}5625^5\approx0{,}056$: esa calibración solo aproxima el techo. Mantenemos los valores del
+informe anterior para no cambiar el generador sin acuerdo del equipo.
+
+\paragraph{Máscaras como conjuntos.} En el pseudocódigo escribimos conjuntos $A_{j,i}$; el código los
+guarda como enteros cuyo bit $b$ vale 1 si la opción $b+1$ está permitida. Para una opción matemática $v$,
+el índice en Python es $b=v-1$; la prueba de pertenencia es \codigo{(mascara >> b) \& 1} y la máscara de
+una sola opción es \codigo{1 << b}. Ambas representaciones aceptan exactamente los mismos valores.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lll}
+\toprule
+Pseudocódigo (desde 1) & Python (desde 0) & Ejemplo \\
+\midrule
+ranura $i\in\{1,\dots,d\}$ & \codigo{i-1} en \codigo{range(d)} & Rol es la ranura 1 y el índice 0 \\
+opción $v\in\{1,\dots,k_i\}$ & valor $b=v-1$, bit \codigo{1 << b} & $R_1$ es el valor 0 \\
+instancia $j\in\{1,\dots,n\}$ & \codigo{preguntas[j-1]} & $P_1$ es \codigo{preguntas[0]} \\
+instancias $1,\dots,t$ & \codigo{range(t)} & muestra inicial de $n_0=2$: $j=0,1$ \\
+configuración $(R_1,F_2)$ & tupla \codigo{(0, 1)} & en el CSV se escribe \codigo{0-1} \\
+\bottomrule
+\end{tabular}
+\caption{Del pseudocódigo (índices desde 1) al código (índices desde 0).}
+\label{tab:indices}
+\end{table}
+
+\paragraph{De índices desde 1 a índices desde 0.} En los ejemplos pequeños escribimos las configuraciones
+con los valores de Python: «00» es la tupla $(0,0)$, es decir, la opción 1 de cada ranura en el pseudocódigo.
+En el oráculo, una configuración es un diccionario con un índice por ranura y la temperatura, por ejemplo
+\codigo{\{"rol": 2, "estrategia": 7, ..., "temperatura": 0.0\}}.
+
+\paragraph{Consulta y memoria.} Una consulta es evaluar una pareja nueva $(c,j)$: en el oráculo, una
+generación del modelo; en el simulador, una llamada a \codigo{cumple}. El contador aumenta en uno y nunca
+supera $B$. Una pareja ya consultada se reutiliza sin una nueva llamada, igual que la caché del oráculo; esas
+reutilizaciones se cuentan aparte como lecturas de memoria. La memoria de cada configuración crece solo
+hasta la última instancia consultada, así que tocar una configuración con $t$ instancias cuesta $O(t)$ tiempo
+y espacio, no $O(n)$. Cada método empieza con su propia memoria vacía y su propio presupuesto. La clave
+de caché del oráculo incluye siempre el modelo, la configuración (con su temperatura), la instancia y la
+semilla: cambiar de semilla obliga a generar de nuevo, aun con temperatura 0,0, cuya decodificación es
+voraz; con temperatura mayor, la respuesta además puede cambiar.
+
+\begin{invariante}[Evaluador \codigo{Consultas}]\label{inv:consultas}
+En todo momento $0\le\mathit{usadas}\le B$ y $\mathit{usadas}$ es igual al número de parejas conocidas en la
+memoria. En consecuencia $Q=\sum_c m_c$, donde $m_c$ es el número de parejas conocidas de la
+configuración $c$.
+\end{invariante}
+
+\paragraph{Información adicional para la poda.} En el simulador, las reglas $A_{j,i}$ son visibles. Para
+formar cotas, la poda revisa opciones de prefijos parciales contra esas reglas; cada revisión «¿$v\in A_{j,i}$?»
+se registra aparte en \codigo{revisiones\_reglas\_cota} y no se descuenta de $B$, porque no evalúa una
+configuración completa. Es una ventaja informativa fuerte, así que (i) prohibimos evaluar gratis
+configuraciones completas: las hojas se pagan con $n$ consultas; (ii) contamos las revisiones parciales; y
+(iii) no afirmamos que una revisión cueste lo mismo que una llamada real. El oráculo del curso es una caja
+negra («Se consulta, no se abre»): allí esta cota no existe. Lo más cercano son las trazas que devuelve
+\codigo{evaluar}, que dicen qué restricción violó cada respuesta fallida; el README sugiere usarlas para
+buscar con estructura.
+
+\paragraph{Referencia y validación.} Para medir calidad se ejecuta aparte una búsqueda exhaustiva de
+$Cn$ consultas sobre las mismas $n$ instancias. Su tabla no se entrega a las heurísticas mientras
+seleccionan; se construye una vez por caso, la comparten todos los métodos y solo se usa después para
+medir la brecha. Cada ganadora se evalúa además en las 87 instancias de validación, fuera de $B$. Los dos
+costos se registran en columnas propias del CSV (\codigo{costo\_referencia\_compartida} y
+\codigo{consultas\_reserva}) y nunca se suman al gasto de una heurística. El generador produce, con un
+solo flujo aleatorio por semilla, las preferencias, luego las $n$ instancias de búsqueda y después las de
+validación; por eso las búsquedas con distintos $n$ de una misma semilla están anidadas, mientras que la
+validación cambia con $n$.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{5.2cm}X}
+\toprule
+Archivo / función & Responsabilidad \\
+\midrule
+\codigo{configuraciones(k)}, \codigo{config\_de\_indice} & Enumeran las $C$ tuplas en orden lexicográfico o recuperan la número $i$ sin enumerar. \\
+\codigo{generar\_preferidas}, \codigo{generar\_preguntas}, \codigo{generar\_instancia} & Crean las reglas por ranura (probabilidad 0,55, pesos 4 y 1), las $n$ instancias de búsqueda y las de validación. \\
+\codigo{cumple(c, pregunta)} & Calcula $x(c,j)$ con el criterio todo-o-nada. \\
+\codigo{precision\_esperada} & Calcula $\Acc_{\mathrm{fut}}(c)$. \\
+\codigo{Consultas} & Controla el presupuesto, guarda cada pareja (como la caché del oráculo) y cuenta lecturas. \\
+\codigo{Resultado} & Ganadora, aciertos, muestra, consultas, límite, estado, revisiones, ramas podadas, registro y $m_c$. \\
+\codigo{exhaustiva}, \codigo{backtracking\_poda} & Métodos exactos (sección~\ref{sec:exacta}). \\
+\codigo{plan\_rondas}, \codigo{rondas}, \codigo{rondas\_muestra} & Plan teórico y ejecución del descarte por rondas. \\
+\codigo{busqueda\_local}, \codigo{uniforme}, \codigo{aleatoria} & Heurísticas de las secciones~\ref{sec:local} y~\ref{sec:reparto}. \\
+\codigo{correr\_caso}, \codigo{ejecutar\_experimentos}, \codigo{graficar} & Coordinan corridas, CSV, entorno y figuras de las campañas «principal» y «anterior». \\
+\codigo{pruebas/validar.py} & \NumComprobaciones{} comprobaciones de comportamiento. \\
+\codigo{src/tablas\_informe.py} & Genera las tablas y las cifras de este informe y el cotejo con el PDF anterior desde los CSV. \\
+\codigo{src/armar\_informe.py} & Copia las figuras, comprueba las referencias, escribe la versión autónoma y compila este PDF. \\
+\codigo{src/heuristicas\_oraculo.py} & Los mismos métodos sobre el oráculo real, para la celda 4 del cuaderno del curso. \\
+\codigo{src/demostracion\_colab.py}, \codigo{Proyecto\_ADA\_Colab.ipynb} & Demostración en vivo y reproducción en Colab con el mismo código. \\
+\bottomrule
+\end{tabularx}
+\caption{Responsabilidades del código.}
+\label{tab:arquitectura}
+\end{table}

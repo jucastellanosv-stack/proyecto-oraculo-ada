@@ -1,0 +1,2407 @@
+% Versión autónoma generada por src/armar_informe.py. Para Overleaf: subir este archivo
+% y las seis figuras fig*.png a la misma carpeta (o a figuras/).
+% Fuente principal del informe técnico.
+% Compilar desde la raíz del repositorio con:  python3 src/armar_informe.py
+% o desde esta carpeta con:                     latexmk -pdf informe.tex
+% Las tablas de fuente/tablas/ y cifras.tex se generan con src/tablas_informe.py;
+% las figuras se copian de resultados/ a figuras/ con src/armar_informe.py.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage[margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,tabularx,array,longtable,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+\usepackage{newunicodechar}
+\graphicspath{{figuras/}{./}}
+\captionsetup{font=small,labelfont=bf}
+\floatplacement{table}{H}
+\floatplacement{figure}{H}
+\floatplacement{algorithm}{H}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\setcounter{tocdepth}{2}
+\setlength{\emergencystretch}{3em}
+\hyphenation{con-fi-gu-ra-cio-nes re-sul-ta-dos ex-haus-ti-va}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Análisis y Diseño de Algoritmos}
+\fancyhead[R]{\small Configuraciones de prompts bajo presupuesto}
+\fancyfoot[C]{\thepage}
+
+% Teoremas en español
+\theoremstyle{plain}
+\newtheorem{lema}{Lema}
+\newtheorem{proposicion}{Proposición}
+\newtheorem{teorema}{Teorema}
+\newtheorem{invariante}{Invariante}
+\theoremstyle{definition}
+\newtheorem{definicion}{Definición}
+\renewcommand{\proofname}{Demostración}
+
+% Pseudocódigo en español (Para, Mientras, Si, Sino, Retornar)
+\floatname{algorithm}{Algoritmo}
+\renewcommand{\listalgorithmname}{Lista de algoritmos}
+\algrenewcommand\algorithmicrequire{\textbf{Entrada:}}
+\algrenewcommand\algorithmicensure{\textbf{Salida:}}
+\algrenewcommand\algorithmicfunction{\textbf{Función}}
+\algrenewcommand\algorithmicprocedure{\textbf{Procedimiento}}
+\algrenewcommand\algorithmicfor{\textbf{Para}}
+\algrenewcommand\algorithmicforall{\textbf{Para cada}}
+\algrenewcommand\algorithmicwhile{\textbf{Mientras}}
+\algrenewcommand\algorithmicdo{\textbf{hacer}}
+\algrenewcommand\algorithmicif{\textbf{Si}}
+\algrenewcommand\algorithmicthen{\textbf{entonces}}
+\algrenewcommand\algorithmicelse{\textbf{Sino}}
+\algrenewcommand\algorithmicreturn{\textbf{Retornar}}
+\algrenewcommand\algorithmicend{\textbf{fin}}
+\algrenewcommand{\algorithmiccomment}[1]{\hfill$\triangleright$ \textit{#1}}
+\algtext*{EndFor}
+\algtext*{EndWhile}
+\algtext*{EndIf}
+\algtext*{EndFunction}
+\algtext*{EndProcedure}
+
+% Caracteres de los prompts literales del anexo A
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{≤}{\ensuremath{\le}}
+\newunicodechar{≥}{\ensuremath{\ge}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{Σ}{\ensuremath{\Sigma}}
+\newunicodechar{Θ}{\ensuremath{\Theta}}
+\newunicodechar{∏}{\ensuremath{\prod}}
+\newunicodechar{⌈}{\ensuremath{\lceil}}
+\newunicodechar{⌉}{\ensuremath{\rceil}}
+\newunicodechar{⌊}{\ensuremath{\lfloor}}
+\newunicodechar{⌋}{\ensuremath{\rfloor}}
+\newunicodechar{⁵}{\textsuperscript{5}}
+\newunicodechar{ʳ}{\textsuperscript{r}}
+\newunicodechar{ᵢ}{\textsubscript{i}}
+\newunicodechar{ᵣ}{\textsubscript{r}}
+\newunicodechar{ⱼ}{\textsubscript{j}}
+\newunicodechar{₀}{\textsubscript{0}}
+\newunicodechar{₁}{\textsubscript{1}}
+\newunicodechar{₂}{\textsubscript{2}}
+\newunicodechar{₊}{\textsubscript{+}}
+\newunicodechar{₋}{\textsubscript{\ensuremath{-}}}
+
+% Notación
+\newcommand{\C}{\mathcal{C}}
+\newcommand{\Acc}{\mathrm{Acc}}
+\newcommand{\OPT}{\mathrm{OPT}}
+\newcommand{\ALG}{\mathrm{ALG}}
+\newcommand{\codigo}[1]{\texttt{#1}}
+% Número de comprobaciones de pruebas/validar.py (actualizar si cambia)
+\newcommand{\NumComprobaciones}{84}
+
+% Cifras experimentales generadas desde los CSV (src/tablas_informe.py)
+% --- fuente/tablas/cifras.tex ---
+% Generado por tablas_informe.py desde resultados/*.csv
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=3276800.0, Con poda
+\newcommand{\PodaConsultas}{156\,160}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=3276800.0, Con poda
+\newcommand{\PodaHojas}{1\,561{,}6}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=3276800.0, Con poda
+\newcommand{\PodaRevisiones}{67\,230{,}4}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=3276800.0, Con poda
+\newcommand{\PodaTiempo}{34{,}36}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=3276800.0, Exhaustiva
+\newcommand{\ExactaTiempo}{654{,}18}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=3276800.0, Exhaustiva
+\newcommand{\ExactaBusqueda}{0{,}116}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=3276800.0, Exhaustiva
+\newcommand{\ExactaReserva}{0{,}069}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=3276800.0, Exhaustiva
+\newcommand{\ExactaEsperada}{0{,}073}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=262144.0, Uniforme
+\newcommand{\UniformeSeleccion}{0{,}375}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=262144.0, Uniforme
+\newcommand{\UniformeBusqueda}{0{,}078}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=262144.0, Uniforme
+\newcommand{\UniformeEsperada}{0{,}056}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=262144.0, Local
+\newcommand{\LocalConsultas}{8\,580}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=262144.0, Local
+\newcommand{\LocalEsperada}{0{,}070}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=262144.0, Local
+\newcommand{\LocalOptimos}{3}
+% variar_n, k=8x8x8x8x8, n=100, B heurístico=262144, límite=262144.0, Rondas
+\newcommand{\RondasOptimos}{3}
+\newcommand{\RazonTiempoExacta}{4{,}13}
+\newcommand{\RazonConteoExacta}{5{,}00}
+\newcommand{\RazonTiempoPoda}{7{,}10}
+\newcommand{\RazonConteoPoda}{9{,}39}
+\newcommand{\RazonTiempoUniforme}{0{,}95}
+\newcommand{\RazonConteoUniforme}{1{,}00}
+\newcommand{\RazonTiempoRondas}{1{,}33}
+\newcommand{\RazonConteoRondas}{1{,}44}
+\newcommand{\RazonTiempoLocal}{5{,}69}
+\newcommand{\RazonConteoLocal}{7{,}53}
+% Ajuste afín T(n) = C(alfa + beta n) de la exhaustiva, variar_n, C = 32 768
+\newcommand{\AjusteAlfa}{870}
+\newcommand{\AjusteBeta}{188}
+\newcommand{\AjusteRdos}{0{,}9977}
+\newcommand{\NsParMin}{194}
+\newcommand{\NsParMax}{242}
+
+
+\begin{document}
+
+\pagenumbering{gobble}
+\begin{titlepage}
+\centering
+\vspace*{2.5cm}
+{\LARGE\bfseries Búsqueda de configuraciones de prompts\\[4pt] bajo presupuesto limitado\par}
+\vspace{1.2cm}
+{\Large Informe técnico\par}
+\vspace{2.5cm}
+{\large Análisis y Diseño de Algoritmos\\ Universidad Nacional de Colombia\par}
+\vspace{2.5cm}
+{\large\bfseries Integrantes\par}
+\vspace{0.4cm}
+{\large Juan Fernando Castellanos Villa\\[6pt] Juan David Carvajal\par}
+\vfill
+{\large Semestre 2026-2\par}
+\vspace{0.3cm}
+{\small Versión revisada con la estructura del repositorio del curso (Proyecto Oráculo)\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+% --- secciones/00_resumen.tex ---
+\begin{abstract}
+Estudiamos cómo escoger una configuración de prompt, formada por una opción en cada una de varias
+ranuras, cuando cada evaluación (configuración, instancia) cuesta una consulta y el número de consultas
+está limitado por un presupuesto $B$. Tomamos la estructura del repositorio del curso (Proyecto Oráculo):
+cinco ranuras con ocho opciones, $C=8^5=32\,768$ configuraciones, $n=100$ instancias de búsqueda,
+87 de validación, puntuación todo-o-nada y caché de respuestas. Como no disponemos de GPU, las
+respuestas se simulan con reglas explícitas. Comparamos búsqueda exhaustiva, backtracking con poda por
+cota superior, descarte por rondas (\emph{Successive Halving}, sobre todo el espacio o sobre una muestra),
+búsqueda local por coordenadas, reparto uniforme y la búsqueda aleatoria del cuaderno del curso. Para
+cada método damos contrato, pseudocódigo, traza, corrección y conteo exacto o cota: $Q=Cn=3\,276\,800$
+para la exhaustiva completa; $Q=Hn\le Cn$ y $A\le n\sum_{\ell<d}P_\ell$ para la poda;
+$Q=\sum_r a_r(t_r-t_{r-1})$ para las rondas ($247\,808$ con $B=8C$); $Q\le\min(B,\,m\min(C,1+LS))$
+para la búsqueda local y $Q=Cm$ para el reparto uniforme. Demostramos además una cota aditiva
+de calidad para el reparto uniforme: sobre el lote de búsqueda, su brecha de precisión frente al óptimo
+es a lo sumo $(n-m)/n$. Probamos que una versión generalizada con reglas disyuntivas es NP-difícil
+(reducción desde Cobertura Máxima) y, como complemento, que las reglas conjuntivas del simulador
+también lo son cuando el número de ranuras es parte de la entrada (reducción desde MAX-CUT). Los
+tiempos de la exhaustiva crecen de forma aproximadamente lineal en $C$ y en $n$, compatible con
+$\Theta(Cn)$. Con el tope de 10\,000 consultas del cuaderno, el reparto uniforme y las rondas sobre todo
+el espacio no pueden ni empezar, y la búsqueda local obtiene, en esperanza, casi la misma precisión que el
+óptimo exacto con menos del 0,3\,\% de sus consultas. Una corrida aparte con los parámetros del informe
+anterior reproduce sus 56 cifras no temporales. Los tiempos son de pared en CPU y las precisiones son del
+simulador, no de un modelo real.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+% --- secciones/01_introduccion.tex ---
+\section{Introducción y objetivos}
+
+Una misma solicitud puede responderse de diferentes maneras si cambiamos las instrucciones que
+acompañan la pregunta: el rol que se le pide al modelo, la estrategia, el formato, el estilo o el cierre. Una
+\emph{configuración} es una selección de una opción en cada una de esas ranuras. Evaluar una configuración
+con un modelo de lenguaje consume tiempo de GPU; por eso interesa encontrar una buena configuración con
+un número limitado de consultas.
+
+El objetivo general es comparar procedimientos para elegir una configuración y explicar tanto su costo
+como la calidad de la solución. Para ello: (1) formalizamos las entradas, el presupuesto y el éxito;
+(2) implementamos un método exacto (con y sin poda) y varias estrategias de búsqueda o reparto;
+(3) contamos consultas, revisiones de reglas y tiempo por separado; (4) demostramos la reducción
+solicitada y delimitamos su alcance; (5) examinamos la variante de temperatura; y (6) medimos la calidad
+de cada heurística frente al óptimo exacto, como en la comparación de heurísticos y aproximados de las
+clases sobre el TSP.
+
+\paragraph{Fuentes y base de datos.} Usamos tres fuentes: (i) el enunciado del proyecto~\cite{enunciado},
+que gobierna el problema, las técnicas exigidas, los entregables y la calificación; (ii) el repositorio del curso,
+Proyecto Oráculo~\cite{oraculo}, que fija la estructura de ranuras, opciones, particiones de instancias, caché
+y el ejemplo de presupuesto; y (iii) el informe anterior del equipo, del que conservamos el simulador de
+respuestas y los métodos. La sección~\ref{sec:supuestos} registra en qué difieren y qué adoptamos.
+
+\paragraph{Alcance.} El oráculo del curso genera respuestas reales con un modelo de lenguaje (Qwen3-1.7B
+por defecto) en una GPU de Colab y las califica con verificadores de restricciones. En este entorno no hay
+GPU, así que simulamos las respuestas con reglas explícitas. Las conclusiones sobre precisión valen para el
+simulador. A modelo, semilla y lote fijos, se transfieren al oráculo los conteos de los métodos con asignación
+predeterminada (exhaustiva, uniforme, rondas y aleatoria) y la cota de consultas de la búsqueda local; el
+gasto efectivo de la búsqueda local depende de su trayectoria, y la poda usa reglas visibles que el oráculo
+no ofrece. Dejamos además una celda lista para ejecutar los mismos métodos con el oráculo real
+(sección~\ref{sec:ejecucion}); esa ejecución en GPU no se ha realizado.
+
+\paragraph{Sobre esta versión.} El paquete fuente original (código, cuaderno, \LaTeX{} y CSV) no estuvo
+disponible. El código se reconstruyó a partir del informe anterior y se comprobó de dos formas:
+\codigo{validar.py} ejecuta \NumComprobaciones{} comprobaciones de comportamiento, y una corrida con los
+parámetros del informe anterior reproduce sus 56 cifras no temporales al redondeo publicado
+(sección~\ref{sec:cotejo}). La fuente \LaTeX{} de este informe se reconstruyó a partir del PDF entregado,
+conservando su contenido académico; sus tablas y cifras experimentales se generan desde los CSV.
+
+% --- secciones/02_formalizacion.tex ---
+\section{Comprensión y formalización}\label{sec:formalizacion}
+
+\subsection{De un ejemplo pequeño al caso general}\label{sec:ejemplo}
+
+Pensemos primero en dos ranuras, Rol y Formato, con dos opciones cada una: $R_1,R_2$ y $F_1,F_2$. Una
+configuración elige una opción de cada ranura, así que las configuraciones son $(R_1,F_1)$, $(R_1,F_2)$,
+$(R_2,F_1)$ y $(R_2,F_2)$: hay $2\times2=4$. Tomemos tres preguntas: $P_1$ acepta cualquier configuración,
+$P_2$ exige $R_1$ y $P_3$ exige $R_2$ y $F_2$. Escribimos $x(c,j)=1$ si la configuración $c$ cumple
+\emph{todas} las reglas de la pregunta $j$, y 0 en otro caso.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+Configuración & $x(c,1)$ & $x(c,2)$ & $x(c,3)$ & Aciertos & Precisión \\
+\midrule
+$(R_1,F_1)$ & 1 & 1 & 0 & 2 & 2/3 \\
+$(R_1,F_2)$ & 1 & 1 & 0 & 2 & 2/3 \\
+$(R_2,F_1)$ & 1 & 0 & 0 & 1 & 1/3 \\
+$(R_2,F_2)$ & 1 & 0 & 1 & 2 & 2/3 \\
+\bottomrule
+\end{tabular}
+\caption{Las 4 configuraciones por 3 preguntas forman $4\cdot3=12$ parejas (configuración, pregunta).
+Comprobado en \codigo{validar.py}, prueba 1. El cuaderno de Colab permite editar estas reglas
+(sección~\ref{sec:ejecucion}): si $P_2$ pasa a exigir $R_2$, los aciertos cambian a 1, 1, 2 y 3 y la ganadora
+pasa a ser $(R_2,F_2)$.}
+\label{tab:ejemplo}
+\end{table}
+
+Si probar cada pareja cuesta una consulta, examinarlas todas cuesta $4\cdot3=12$ consultas; recorriendo
+las filas en orden, el gasto acumulado es 3, 6, 9, 12. Con $B=6$ no siempre es posible saber cuál es la
+mejor en las tres preguntas. Aquí hay un empate a 2/3, y la regla de desempate (la primera en orden
+lexicográfico) elige $(R_1,F_1)$.
+
+\paragraph{Las cinco categorías.} El enunciado describe el texto instruccional en cinco categorías:
+\emph{Rol} (qué papel asume el modelo), \emph{Estrategia} (cómo aborda la tarea), \emph{Formato} (la forma
+de la respuesta), \emph{Verificación} (pedir que compruebe las restricciones) y \emph{Recordatorio}
+(reiterar instrucciones al final). Conservamos ese planteamiento. En el oráculo del curso las ranuras se
+llaman \codigo{rol}, \codigo{estrategia}, \codigo{formato}, \codigo{estilo} y \codigo{cierre}
+(\codigo{oraculo.py}, constante \codigo{RANURAS}): Verificación y Recordatorio se fundieron en Cierre, la
+única ranura que va después de la petición, y se añadió Estilo (puntuación y mayúsculas). El simulador,
+el cuaderno y los CSV usan esos nombres operativos. Cada ranura tiene ocho opciones. No suponemos que
+las ranuras actúan de forma independiente: el éxito exige cumplir todas las restricciones a la vez.
+
+\paragraph{Por qué $C$ es un producto.} Sea $O_i=\{1,\dots,k_i\}$ el conjunto de opciones de la ranura
+$i$. Una configuración es una tupla $c=(c_1,\dots,c_d)$ con $c_i\in O_i$, es decir, un elemento del producto
+cartesiano $\C=O_1\times\cdots\times O_d$. Por el principio de multiplicación, $|A\times B|=|A|\,|B|$;
+aplicándolo $d-1$ veces (inducción sobre $d$), $C=|\C|=\prod_{i=1}^d k_i$. En el caso del curso,
+$C=8^5=32\,768$: es la longitud de la lista de configuraciones que devuelve \codigo{espacio()} en el oráculo.
+
+\subsection{Notación}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Símbolo & Significado \\
+\midrule
+$d$ & Número de ranuras; en el caso del curso $d=5$ (Rol, Estrategia, Formato, Estilo, Cierre). \\
+$k_i$, $O_i$ & Número de opciones de la ranura $i$ y su conjunto $O_i=\{1,\dots,k_i\}$. Caso del curso: $k_i=8$. \\
+$\C$, $C$ & Conjunto de configuraciones $\C=O_1\times\cdots\times O_d$ y su tamaño $C=|\C|=\prod_i k_i=32\,768$. \\
+$n$ & Número de instancias de búsqueda; $n=100$ (partición \codigo{busqueda}). La validación tiene 87 (\codigo{validacion}). \\
+$A_{j,i}$ & Conjunto de opciones de la ranura $i$ que la instancia $j$ permite ($A_{j,i}\subseteq O_i$). \\
+$x(c,j)$ & 1 si $c_i\in A_{j,i}$ para toda $i$ (todo-o-nada); 0 en otro caso. \\
+$B$ & Máximo de consultas nuevas en una búsqueda. Es editable; usamos $B=10\,000$ (tope del cuaderno) y $B=8C=262\,144$ (presupuesto amplio). \\
+$m_j$ & Consultas que recibió la configuración $c_j$; $Q=\sum_{j=1}^{C}m_j\le B$. \\
+$c^*$ & Configuración ganadora que devuelve un método, o «sin ganador». \\
+$n_0$ & Tamaño de la primera muestra en las rondas; $n_0=2$. \\
+$a_0$, $a_r$, $t_r$ & Candidatas iniciales de las rondas, activas en la ronda $r$ y tamaño acumulado de su muestra. \\
+$m$ & Muestra fija de la búsqueda local ($m=n$) y del reparto uniforme ($m=\lfloor B/C\rfloor$). \\
+$L$ & Límite de pasadas de la búsqueda local; $L=10$. (El enunciado usa $I$ para las instancias; para no confundir, las pasadas se llaman $L$.) \\
+$P_\ell$ & Nodos del nivel $\ell$ del árbol: $P_\ell=\prod_{i=1}^{\ell}k_i$. \\
+$Q$, $A$, $H$ & Consultas nuevas, revisiones de reglas (solo en la poda) y hojas evaluadas. \\
+\bottomrule
+\end{tabularx}
+\caption{Notación.}
+\label{tab:notacion}
+\end{table}
+
+\subsection{Entrada, salida y objetivo}\label{sec:contrato}
+
+\begin{sloppypar}
+\begin{description}[leftmargin=1.2em]
+\item[Entrada.] Los tamaños $(k_1,\dots,k_d)$; las $n$ instancias, cada una con sus conjuntos permitidos
+$(A_{j,1},\dots,A_{j,d})$; el presupuesto $B$; y los parámetros del método ($n_0$, $m$, $L$). Es una
+representación compacta: las $C$ configuraciones no se listan, se generan.
+\item[Salida.] Una configuración ganadora $c^*\in\C$ o el aviso «sin ganador»; el registro de consultas,
+del que se obtiene la asignación $m_j$ que pide el enunciado; los aciertos de $c^*$ y el tamaño de la
+muestra con que se eligió; las consultas gastadas $Q$ y el sobrante $B-Q$; y un estado: completo,
+convergencia, límite de pasadas, presupuesto agotado o sin ganador.
+\item[Objetivo.] El objetivo de aplicación, como dice el enunciado, es obtener alta precisión esperada
+$\Acc(c^*)$ con a lo sumo $B$ consultas. Para comparar métodos usamos como referencia el máximo de la
+precisión sobre las $n$ instancias,
+\[
+\widehat{\Acc}_n(c)=\frac1n\sum_{j=1}^{n}x(c,j),\qquad\text{con}\qquad Q=\sum_{j=1}^{C}m_j\le B .
+\]
+Los métodos exactos certifican ese máximo si completan el recorrido; las heurísticas eligen según su propia
+muestra. Comparamos además el gasto entre métodos y aplicamos la regla de desempate de cada algoritmo.
+\item[Si se agota el presupuesto.] Ningún método paga una muestra que no puede completar. Cada uno
+retorna la mejor configuración completamente evaluada y el estado correspondiente; los exactos, en ese
+caso, no certifican el óptimo. Si ni la primera muestra cabe, retornan «sin ganador» con aciertos 0,
+muestra efectivamente evaluada 0, $Q=0$ y sobrante $B$; la precisión de selección queda sin valor.
+\codigo{validar.py} lo comprueba por separado para la exhaustiva, la poda y la búsqueda local con
+$k=(2,2,1,1,1)$, $n=3$ y $B=2$, y comprueba que con $B=3$ la exhaustiva sí paga una hoja.
+\end{description}
+\end{sloppypar}
+
+\subsection{Cuatro precisiones distintas}\label{sec:precisiones}
+
+\begin{enumerate}
+\item \textbf{Precisión de selección}: aciertos de la ganadora en la muestra con que el método decidió,
+divididos entre el tamaño de esa muestra.
+\item \textbf{Precisión de búsqueda (sobre $n$)}: aciertos de la ganadora en las $n$ instancias de búsqueda,
+divididos entre $n$. Se calcula después de elegir, con la tabla de la exhaustiva de referencia.
+\item \textbf{Precisión de validación}: aciertos en las 87 instancias de validación, que se reservan hasta
+después de elegir la ganadora y no se usan al buscar; cuestan 87 consultas por ganadora, fuera de $B$.
+\item \textbf{Precisión esperada} $\Acc_{\mathrm{fut}}(c)=\mathbb{E}_J[x(c,J)]$ respecto de la distribución que
+genera las instancias. Con un modelo real es desconocida; en el simulador se calcula exactamente
+(sección~\ref{sec:modelo}).
+\end{enumerate}
+
+Condicionada a las preferencias de la semilla y a la ganadora, la precisión de validación es una estimación
+sin sesgo de la cuarta, siempre que no se use para volver a elegir~\cite{dwork}. El sesgo de selección puede
+inflar las dos primeras, aunque no en todas las corridas. En el caso principal, el reparto uniforme elige con
+8 instancias una configuración con precisión de selección \UniformeSeleccion, pero su precisión sobre $n$
+es \UniformeBusqueda{} y la esperada \UniformeEsperada{} (tabla~\ref{tab:principal}). Incluso el óptimo
+exacto sobre $n=100$ sobreajusta: su precisión sobre $n$ es \ExactaBusqueda{} y la esperada
+\ExactaEsperada{} (sección~\ref{sec:res-principal}).
+
+\subsection{Cuatro unidades de costo}\label{sec:unidades}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lXl}
+\toprule
+Unidad & Qué cuenta & Dónde se registra \\
+\midrule
+Consulta nueva & Evaluar por primera vez una pareja $(c,j)$: en el oráculo, una generación del modelo en GPU; en el simulador, una llamada a \codigo{cumple}. Es la única unidad que descuenta de $B$. & \codigo{consultas} \\
+Lectura de caché & Volver a usar una pareja ya consultada. No descuenta de $B$, igual que la caché del oráculo. & \codigo{lecturas\_memoria} \\
+Revisión de regla & Preguntar «¿$v\in A_{j,i}$?» para calcular la cota $U(p)$ de un prefijo en la poda. No evalúa una configuración completa ni descuenta de $B$. & \codigo{revisiones\_reglas\_cota} \\
+Segundo de CPU & Tiempo de pared medido con \codigo{time.perf\_counter} alrededor de la búsqueda; la generación de instancias, la validación y el dibujo se miden aparte. & \codigo{tiempo\_s} \\
+\bottomrule
+\end{tabularx}
+\caption{Unidades de costo. Las tres primeras son conteos exactos que dependen solo de la entrada y del
+método; la cuarta depende de la máquina. Ninguna se suma con otra.}
+\label{tab:unidades}
+\end{table}
+
+% --- secciones/03_modelo.tex ---
+\section{Modelo sintético y costo de la información}\label{sec:modelo}
+
+\paragraph{Qué tomamos del repositorio del curso.} Del oráculo tomamos la estructura: cinco ranuras de
+ocho opciones (\codigo{espacio()}, 32\,768 configuraciones con temperatura 0,0, el triple con las tres
+temperaturas), 100 instancias de búsqueda y 87 de validación (\codigo{datos\_visibles.json}), la puntuación
+todo-o-nada (una instancia con varias restricciones vale 0 si falla una) y la caché (evaluar no vuelve a
+generar una pareja configuración--instancia--semilla ya calculada). Del cuaderno tomamos el ejemplo de
+presupuesto: «Tope pedagógico» de 100 evaluaciones sobre las 100 instancias, es decir, 10\,000 consultas.
+El README advierte además que el oráculo tiene «una sola opción limpia entre ocho» por ranura. Nuestro
+experimento no usa esas instancias: genera sus propias instancias sintéticas en CPU con esas dimensiones.
+
+\paragraph{Qué simulamos.} En lugar del modelo de lenguaje, generamos las reglas de cada instancia con
+el generador del informe anterior. Para cada semilla se fija una opción preferida $\pi_i\in O_i$ por ranura,
+que hace el papel de la opción limpia. Cada instancia $j$ se genera ranura por ranura: con probabilidad
+$p=0{,}55$ la ranura queda restringida a una sola opción, $A_{j,i}=\{o\}$, donde $o$ se sortea con peso 4
+para $\pi_i$ y peso 1 para cada una de las otras; con probabilidad 0,45 se permiten todas, $A_{j,i}=O_i$.
+Una configuración acierta exactamente cuando cada opción pertenece al conjunto permitido de su ranura:
+\[
+x(c,j)=1\iff c_i\in A_{j,i}\ \text{para todo } i=1,\dots,d .
+\]
+En promedio se restringen $5\cdot0{,}55=2{,}75$ ranuras por instancia, cercano a las 2,45 restricciones por
+instancia de las particiones curadas del repositorio, aunque no es el mismo concepto.
+
+\paragraph{Precisión esperada.} Como las ranuras se sortean de forma independiente dentro de cada
+instancia,
+\[
+\Acc_{\mathrm{fut}}(c)=\prod_{i=1}^{d}\Bigl((1-p)+p\,\frac{w(c_i)}{k_i+3}\Bigr),\qquad
+w(c_i)=\begin{cases}4 & c_i=\pi_i\\ 1 & c_i\neq\pi_i,\end{cases}
+\]
+porque los pesos de una ranura suman $4+(k_i-1)=k_i+3$. Con $k_i=8$, el factor es 0,65 para la opción
+preferida y 0,5 para cada otra. La mejor configuración en esperanza (todas preferidas) vale
+$0{,}65^5\approx0{,}116$, y una configuración al azar, en promedio, $\bigl((0{,}65+7\cdot0{,}5)/8\bigr)^5\approx0{,}038$.
+El repositorio reporta, con el modelo real, menos del 5\,\% para una configuración al azar y un techo
+cercano al 24\,\%: nuestro simulador coincide en el primer dato y es más pesimista en el segundo. Con
+$p=0{,}50$ y peso 7, el techo teórico sería $0{,}75^5\approx0{,}237$, cercano al del repositorio, pero la media al
+azar subiría a $0{,}5625^5\approx0{,}056$: esa calibración solo aproxima el techo. Mantenemos los valores del
+informe anterior para no cambiar el generador sin acuerdo del equipo.
+
+\paragraph{Máscaras como conjuntos.} En el pseudocódigo escribimos conjuntos $A_{j,i}$; el código los
+guarda como enteros cuyo bit $b$ vale 1 si la opción $b+1$ está permitida. Para una opción matemática $v$,
+el índice en Python es $b=v-1$; la prueba de pertenencia es \codigo{(mascara >> b) \& 1} y la máscara de
+una sola opción es \codigo{1 << b}. Ambas representaciones aceptan exactamente los mismos valores.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lll}
+\toprule
+Pseudocódigo (desde 1) & Python (desde 0) & Ejemplo \\
+\midrule
+ranura $i\in\{1,\dots,d\}$ & \codigo{i-1} en \codigo{range(d)} & Rol es la ranura 1 y el índice 0 \\
+opción $v\in\{1,\dots,k_i\}$ & valor $b=v-1$, bit \codigo{1 << b} & $R_1$ es el valor 0 \\
+instancia $j\in\{1,\dots,n\}$ & \codigo{preguntas[j-1]} & $P_1$ es \codigo{preguntas[0]} \\
+instancias $1,\dots,t$ & \codigo{range(t)} & muestra inicial de $n_0=2$: $j=0,1$ \\
+configuración $(R_1,F_2)$ & tupla \codigo{(0, 1)} & en el CSV se escribe \codigo{0-1} \\
+\bottomrule
+\end{tabular}
+\caption{Del pseudocódigo (índices desde 1) al código (índices desde 0).}
+\label{tab:indices}
+\end{table}
+
+\paragraph{De índices desde 1 a índices desde 0.} En los ejemplos pequeños escribimos las configuraciones
+con los valores de Python: «00» es la tupla $(0,0)$, es decir, la opción 1 de cada ranura en el pseudocódigo.
+En el oráculo, una configuración es un diccionario con un índice por ranura y la temperatura, por ejemplo
+\codigo{\{"rol": 2, "estrategia": 7, ..., "temperatura": 0.0\}}.
+
+\paragraph{Consulta y memoria.} Una consulta es evaluar una pareja nueva $(c,j)$: en el oráculo, una
+generación del modelo; en el simulador, una llamada a \codigo{cumple}. El contador aumenta en uno y nunca
+supera $B$. Una pareja ya consultada se reutiliza sin una nueva llamada, igual que la caché del oráculo; esas
+reutilizaciones se cuentan aparte como lecturas de memoria. La memoria de cada configuración crece solo
+hasta la última instancia consultada, así que tocar una configuración con $t$ instancias cuesta $O(t)$ tiempo
+y espacio, no $O(n)$. Cada método empieza con su propia memoria vacía y su propio presupuesto. La clave
+de caché del oráculo incluye siempre el modelo, la configuración (con su temperatura), la instancia y la
+semilla: cambiar de semilla obliga a generar de nuevo, aun con temperatura 0,0, cuya decodificación es
+voraz; con temperatura mayor, la respuesta además puede cambiar.
+
+\begin{invariante}[Evaluador \codigo{Consultas}]\label{inv:consultas}
+En todo momento $0\le\mathit{usadas}\le B$ y $\mathit{usadas}$ es igual al número de parejas conocidas en la
+memoria. En consecuencia $Q=\sum_c m_c$, donde $m_c$ es el número de parejas conocidas de la
+configuración $c$.
+\end{invariante}
+
+\paragraph{Información adicional para la poda.} En el simulador, las reglas $A_{j,i}$ son visibles. Para
+formar cotas, la poda revisa opciones de prefijos parciales contra esas reglas; cada revisión «¿$v\in A_{j,i}$?»
+se registra aparte en \codigo{revisiones\_reglas\_cota} y no se descuenta de $B$, porque no evalúa una
+configuración completa. Es una ventaja informativa fuerte, así que (i) prohibimos evaluar gratis
+configuraciones completas: las hojas se pagan con $n$ consultas; (ii) contamos las revisiones parciales; y
+(iii) no afirmamos que una revisión cueste lo mismo que una llamada real. El oráculo del curso es una caja
+negra («Se consulta, no se abre»): allí esta cota no existe. Lo más cercano son las trazas que devuelve
+\codigo{evaluar}, que dicen qué restricción violó cada respuesta fallida; el README sugiere usarlas para
+buscar con estructura.
+
+\paragraph{Referencia y validación.} Para medir calidad se ejecuta aparte una búsqueda exhaustiva de
+$Cn$ consultas sobre las mismas $n$ instancias. Su tabla no se entrega a las heurísticas mientras
+seleccionan; se construye una vez por caso, la comparten todos los métodos y solo se usa después para
+medir la brecha. Cada ganadora se evalúa además en las 87 instancias de validación, fuera de $B$. Los dos
+costos se registran en columnas propias del CSV (\codigo{costo\_referencia\_compartida} y
+\codigo{consultas\_reserva}) y nunca se suman al gasto de una heurística. El generador produce, con un
+solo flujo aleatorio por semilla, las preferencias, luego las $n$ instancias de búsqueda y después las de
+validación; por eso las búsquedas con distintos $n$ de una misma semilla están anidadas, mientras que la
+validación cambia con $n$.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{5.2cm}X}
+\toprule
+Archivo / función & Responsabilidad \\
+\midrule
+\codigo{configuraciones(k)}, \codigo{config\_de\_indice} & Enumeran las $C$ tuplas en orden lexicográfico o recuperan la número $i$ sin enumerar. \\
+\codigo{generar\_preferidas}, \codigo{generar\_preguntas}, \codigo{generar\_instancia} & Crean las reglas por ranura (probabilidad 0,55, pesos 4 y 1), las $n$ instancias de búsqueda y las de validación. \\
+\codigo{cumple(c, pregunta)} & Calcula $x(c,j)$ con el criterio todo-o-nada. \\
+\codigo{precision\_esperada} & Calcula $\Acc_{\mathrm{fut}}(c)$. \\
+\codigo{Consultas} & Controla el presupuesto, guarda cada pareja (como la caché del oráculo) y cuenta lecturas. \\
+\codigo{Resultado} & Ganadora, aciertos, muestra, consultas, límite, estado, revisiones, ramas podadas, registro y $m_c$. \\
+\codigo{exhaustiva}, \codigo{backtracking\_poda} & Métodos exactos (sección~\ref{sec:exacta}). \\
+\codigo{plan\_rondas}, \codigo{rondas}, \codigo{rondas\_muestra} & Plan teórico y ejecución del descarte por rondas. \\
+\codigo{busqueda\_local}, \codigo{uniforme}, \codigo{aleatoria} & Heurísticas de las secciones~\ref{sec:local} y~\ref{sec:reparto}. \\
+\codigo{correr\_caso}, \codigo{ejecutar\_experimentos}, \codigo{graficar} & Coordinan corridas, CSV, entorno y figuras de las campañas «principal» y «anterior». \\
+\codigo{pruebas/validar.py} & \NumComprobaciones{} comprobaciones de comportamiento. \\
+\codigo{src/tablas\_informe.py} & Genera las tablas y las cifras de este informe y el cotejo con el PDF anterior desde los CSV. \\
+\codigo{src/armar\_informe.py} & Copia las figuras, comprueba las referencias, escribe la versión autónoma y compila este PDF. \\
+\codigo{src/heuristicas\_oraculo.py} & Los mismos métodos sobre el oráculo real, para la celda 4 del cuaderno del curso. \\
+\codigo{src/demostracion\_colab.py}, \codigo{Proyecto\_ADA\_Colab.ipynb} & Demostración en vivo y reproducción en Colab con el mismo código. \\
+\bottomrule
+\end{tabularx}
+\caption{Responsabilidades del código.}
+\label{tab:arquitectura}
+\end{table}
+
+% --- secciones/04_exacta.tex ---
+\section{A. Búsqueda exacta: exhaustiva y backtracking con poda}\label{sec:exacta}
+
+\subsection{Árbol, cota inferior y cota superior}\label{sec:arbol}
+
+El árbol empieza en la raíz, el prefijo vacío (nivel 0). Una rama fija una opción de la siguiente categoría:
+el nivel 1 elige Rol, el 2 Estrategia, y así sucesivamente, de modo que el nivel $\ell$ tiene
+$P_\ell=\prod_{i\le\ell}k_i$ nodos. Cada camino de la raíz a una hoja elige exactamente una opción por
+ranura, y dos caminos distintos difieren en alguna elección; por tanto hay una biyección entre hojas y
+configuraciones y el número de hojas es $P_d=C$.
+
+\paragraph{Cota inferior $M$.} Durante el recorrido, la mejor hoja ya evaluada (pagando sus $n$
+consultas) aporta $M=\mathit{mejorAciertos}$: el óptimo tiene al menos $M$ aciertos. Antes de la primera
+hoja usamos el centinela $M=-1$.
+
+\paragraph{Cota superior $U(p)$.} Para un prefijo $p=(p_1,\dots,p_\ell)$ definimos las instancias
+compatibles y su número:
+\[
+J(p)=\{\,j: p_i\in A_{j,i}\ \text{para } i=1,\dots,\ell\,\},\qquad U(p)=|J(p)| .
+\]
+
+\begin{lema}[Una instancia incompatible no se recupera]\label{lem:incompatible}
+Si $j\notin J(p)$, ninguna configuración $c$ que extienda $p$ cumple $x(c,j)=1$. En consecuencia, si $p'$
+extiende a $p$, entonces $J(p')\subseteq J(p)$.
+\end{lema}
+\begin{proof}
+Si $j\notin J(p)$, existe $i\le\ell$ con $p_i\notin A_{j,i}$. Toda extensión $c$ de $p$ conserva $c_i=p_i$, así
+que $c_i\notin A_{j,i}$ y, por el criterio todo-o-nada, $x(c,j)=0$. La inclusión se sigue porque las
+condiciones que definen $J(p')$ contienen a las de $J(p)$.
+\end{proof}
+
+\begin{proposicion}[$U(p)$ es una cota superior]\label{prop:cota}
+Para toda hoja $c$ que extiende a $p$, $\sum_j x(c,j)=U(c)\le U(p)$.
+\end{proposicion}
+\begin{proof}
+En una hoja, $J(c)$ es justamente el conjunto de instancias en que $c$ acierta, así que sus aciertos son
+$U(c)$. Por el lema~\ref{lem:incompatible}, $J(c)\subseteq J(p)$.
+\end{proof}
+
+La cota es optimista: puede contar instancias que ninguna hoja cumple a la vez, pero nunca cuenta menos
+aciertos que una hoja descendiente. Es la cota superior (CS) de ramificación y acotamiento: en un problema
+de maximización, cada nodo recibe una CS del mejor valor alcanzable en su subárbol y se poda cuando
+$\mathrm{CS}\le$ mejor valor conocido. Aquí $\mathrm{CS}(p)=U(p)$ y el mejor valor conocido es la cota
+inferior $M$.
+
+\begin{proposicion}[Podar con igualdad no cambia la respuesta]\label{prop:poda}
+Con el recorrido en orden lexicográfico y el desempate «se conserva la primera configuración que alcanza
+el máximo», si $U(p)\le M$ en el momento de expandir $p$, ninguna hoja bajo $p$ puede ser la respuesta.
+\end{proposicion}
+\begin{proof}
+Por la proposición~\ref{prop:cota}, toda hoja bajo $p$ tiene a lo sumo $U(p)\le M$ aciertos: no puede ser
+estrictamente mejor que la mejor actual. Podría empatar, pero el recorrido es lexicográfico y la mejor actual
+se encontró antes, así que es lexicográficamente menor que cualquier hoja bajo $p$; como la regla de
+desempate conserva la primera, la hoja empatada no la reemplazaría. Si se cambiara el orden de visita (por
+ejemplo, primero el hijo de mayor $U$) o la regla de desempate, habría que podar solo con $U(p)<M$ para
+conservar la misma respuesta.
+\end{proof}
+
+\paragraph{Comparación con la mochila binaria del curso.} En el material de clase de ramificación y
+acotamiento para la mochila 0/1, cada nodo vivo recibe una estimación voraz $E$ que decide cuál se
+expande primero, y la relajación fraccionaria (llenar el resto de la capacidad con fracciones de objetos en
+orden de valor por peso) da la cota superior; un nodo se descarta cuando esa cota no supera la mejor
+solución completa conocida. Aquí conservamos la misma lógica de cota superior contra cota inferior, con
+dos diferencias: (i) el recorrido es en profundidad, con la pila de llamadas como lista de nodos vivos (LIFO),
+y los hijos se visitan en orden creciente de opción, sin ordenar por una estimación; (ii) la cota no proviene de
+una relajación continua sino de contar, con las reglas visibles del simulador, las instancias aún compatibles
+con el prefijo. Esas reglas no existen en el oráculo real, que es una caja negra. Una estrategia por niveles
+(FIFO) o de menor costo cambiaría el orden y, con él, el momento en que aparece una buena solución que
+permita podar.
+
+\paragraph{Qué se certifica.} El recorrido certifica el óptimo empírico (el máximo de aciertos sobre las $n$
+instancias de búsqueda) solo si termina sin agotar el límite; su estado es entonces \codigo{completo}. Si se
+corta por presupuesto, el resultado es la mejor hoja evaluada, con estado \codigo{presupuesto\_agotado} y
+sin certificado. En ningún caso se certifica la precisión esperada ni la de validación.
+
+\subsection{Contratos}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+\multicolumn{2}{c}{\textsc{Exhaustiva} y \textsc{Backtracking}} \\
+\midrule
+Entrada & $k_1,\dots,k_d$; instancias $P_1,\dots,P_n$ con sus conjuntos $A_{j,i}$; presupuesto $B$ (por omisión $B=Cn$). \\
+Salida & Un \codigo{Resultado} con $c^*$ o «sin ganador», $\max(0,\mathit{mejorAciertos})$, la muestra evaluada ($n$, o 0 sin ganador), $Q$, registro y estado (completo, presupuesto agotado o sin ganador). La exhaustiva devuelve además la tabla de aciertos por hoja; la poda, las revisiones $A$, las hojas $H$ y las ramas podadas. \\
+Objetivo & La primera configuración, en orden lexicográfico, con el máximo de aciertos sobre las $n$ instancias. \\
+Variables & \textit{mejor}, \textit{mejorAciertos} $=M$ (centinela inicial $-1$), \textit{usadas}, \textit{revisiones}, \textit{podadas}, \textit{agotado}. \\
+Desempate & Se reemplaza la mejor solo ante una mejora estricta; en empate queda la primera visitada. \\
+Parada & Exhaustiva: al recorrer las $C$ hojas o cuando no caben $n$ consultas más. Poda: al terminar el recorrido o al marcar \textit{agotado}, que se propaga hasta la raíz. \\
+Precondiciones & $d\ge1$, $k_i\ge1$, $n\ge1$, $B\ge0$ entero; memoria vacía al iniciar. \\
+\bottomrule
+\end{tabularx}
+\caption{Contrato de los métodos exactos.}
+\end{table}
+
+\subsection{Pseudocódigo}
+
+\begin{algorithm}[H]
+\caption{Búsqueda exhaustiva (referencia)}\label{alg:exhaustiva}
+\small
+\begin{algorithmic}[1]
+\Require $k_1,\dots,k_d$; instancias $P_1,\dots,P_n$; presupuesto $B$
+\Ensure resultado $(c^*,\text{aciertos},\text{consultas},\text{estado})$ y tabla de aciertos por hoja
+\Function{Exhaustiva}{$k,P,B$}
+  \State $\mathit{mejor}\gets$ sin ganador; $M\gets-1$; $\mathit{usadas}\gets0$; $\mathit{tabla}\gets$ vacía
+  \ForAll{$c\in O_1\times\cdots\times O_d$ en orden lexicográfico}
+    \If{$B-\mathit{usadas}<n$}
+      \If{$M=-1$} \Return sin ganador, 0 aciertos, muestra 0, $\mathit{usadas}=0$, sin ganador \EndIf
+      \State \Return $\mathit{mejor}$, $M$, $\mathit{usadas}$, presupuesto agotado, $\mathit{tabla}$
+    \EndIf
+    \State $a\gets0$
+    \For{$j\gets1$ \textbf{hasta} $n$}
+      \State $a\gets a+\Call{Consultar}{c,j}$ \Comment{una consulta nueva: \textit{usadas} aumenta en 1}
+    \EndFor
+    \State $\mathit{tabla}[c]\gets a$
+    \If{$a>M$} \Comment{estricto: en empate se conserva la primera}
+      \State $\mathit{mejor}\gets c$; $M\gets a$
+    \EndIf
+  \EndFor
+  \State \Return $\mathit{mejor}$, $M$, $\mathit{usadas}$, completo, $\mathit{tabla}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\emph{Invariante del ciclo}: después de cada candidata, \textit{mejor} es la primera que maximiza los aciertos
+entre las ya examinadas (antes de la primera no hay ninguna y el centinela vale $-1$). En el ejemplo de la
+tabla~\ref{tab:ejemplo}, el gasto pasa por 3, 6, 9, 12, los puntajes son 2, 2, 1, 2 y la primera tupla
+permanece como ganadora.
+
+\begin{algorithm}[H]
+\caption{Backtracking con poda por la cota $U(p)$}\label{alg:poda}
+\small
+\begin{algorithmic}[1]
+\Require $k_1,\dots,k_d$; instancias $P_1,\dots,P_n$; presupuesto $B$
+\Ensure $c^*$, aciertos, consultas, revisiones, ramas podadas, estado
+\Function{Backtracking}{$k,P,B$}
+  \State $\mathit{mejor}\gets$ sin ganador; $M\gets-1$; $\mathit{usadas},\mathit{revisiones},\mathit{podadas}\gets0$; $\mathit{agotado}\gets$ falso
+  \State \Call{Visitar}{$(\,),\{1,\dots,n\}$} \Comment{raíz: prefijo vacío, todas compatibles}
+  \If{$\mathit{mejor}$ es sin ganador} \Return sin ganador, 0, muestra 0, $Q=0$ \EndIf
+  \State $e\gets$ presupuesto agotado (sin certificar) \textbf{si} $\mathit{agotado}$, \textbf{sino} completo (óptimo certificado)
+  \State \Return $\mathit{mejor}$, $M$, $\mathit{usadas}$, $\mathit{revisiones}$, $\mathit{podadas}$, $e$
+\EndFunction
+\Procedure{Visitar}{$p,J$} \Comment{en nodos internos $J=J(p)$; \textit{mejor}, $M$, \textit{usadas}\dots{} son globales}
+  \State $i\gets|p|+1$ \Comment{ranura que toca decidir}
+  \If{$i=d+1$} \Comment{caso base: $p$ es una configuración completa (hoja)}
+    \If{$B-\mathit{usadas}<n$} $\mathit{agotado}\gets$ verdadero; \Return \EndIf
+    \State $a\gets\sum_{j=1}^{n}\Call{Consultar}{p,j}$ \Comment{$n$ consultas nuevas; $J$ no se usa}
+    \If{$a>M$} $\mathit{mejor}\gets p$; $M\gets a$ \EndIf
+    \State \Return
+  \EndIf
+  \For{$v\gets1$ \textbf{hasta} $k_i$}
+    \If{$\mathit{agotado}$} \Return \Comment{se propaga el corte hasta la raíz}\EndIf
+    \If{$i<d$} \Comment{nivel interno: se calcula la cota del hijo}
+      \State $J'\gets\{\,j\in J: v\in A_{j,i}\,\}$; $\mathit{revisiones}\gets\mathit{revisiones}+|J|$
+      \If{$|J'|>M$} \Call{Visitar}{$p\circ v,J'$}
+      \Else\ $\mathit{podadas}\gets\mathit{podadas}+1$ \Comment{$U(p\circ v)\le M$}
+      \EndIf
+    \Else\ \Call{Visitar}{$p\circ v,J$} \Comment{última ranura: se paga la hoja sin calcular cota}
+    \EndIf
+  \EndFor
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+En el último nivel no se filtra: el hijo recibe la lista $J$ de su padre, que no es $J$ de la hoja, pero el caso
+base no la usa; la hoja se puntúa pagando sus $n$ consultas. Así se cumple la regla de no evaluar
+configuraciones completas gratis.
+
+\subsection{Traza de ambientes recursivos}
+
+Usamos dos ranuras binarias y cuatro instancias que solo aceptan 00 ($A_{j,1}=A_{j,2}=\{1\}$ en el
+pseudocódigo). Cada llamada crea un ambiente con sus parámetros $p$ y $J$ y su variable local $v$;
+\textit{mejor}, $M$, \textit{usadas}, \textit{revisiones} y \textit{podadas} son globales.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{clcXl}
+\toprule
+Paso & Ambiente $(p,J)$ & $i$ & Acción & Estado global después \\
+\midrule
+1 & $(\,),\{1,2,3,4\}$ & 1 & $v=1$: $J'=\{1,2,3,4\}$ (4 revisiones); $4>-1$, \textbf{expande} & rev $=4$ \\
+2 & $(1),\{1,2,3,4\}$ & 2 & $v=1$: es el último nivel, llama sin cota & --- \\
+3 & $(1,1),\{1,2,3,4\}$ & 3 & caso base: 4 consultas, $a=4>-1$; \textbf{hoja}, retorna & mejor $=00$, $M=4$, usadas $=4$ \\
+4 & vuelve a $(1),\{1,2,3,4\}$ & 2 & \textbf{retorno}: se recuperan $p=(1)$, $J$ y $v=1$; sigue con $v=2$ & --- \\
+5 & $(1,2)$, lista del padre & 3 & caso base: 4 consultas, $a=0$; no mejora; retorna & usadas $=8$ \\
+6 & vuelve a $(1)$ & 2 & termina el ciclo; retorna & --- \\
+7 & vuelve a $(\,),\{1,2,3,4\}$ & 1 & se recupera $v=1$; sigue con $v=2$: $J'=\emptyset$ (4 revisiones); $0\le4$, \textbf{poda} & rev $=8$, podadas $=1$ \\
+8 & --- & --- & termina la raíz; estado completo & $c^*=00$, $Q=8$ \\
+\bottomrule
+\end{tabularx}
+\caption{Al retornar se recuperan los parámetros y la variable $v$ del ambiente que llamó; lo que cambió de
+forma permanente es el estado global. En el paso 5 la hoja recibe la lista de su padre (cuatro instancias) y
+acierta cero: esa lista no es $J(01)$. Sin poda se harían $4\cdot4=16$ consultas; con poda, 8 consultas, 8
+revisiones y una rama podada que representa dos hojas (\codigo{validar.py}, prueba 3).}
+\label{tab:traza-poda}
+\end{table}
+
+\subsection{Corrección}
+
+\begin{invariante}[Recorrido]\label{inv:recorrido}
+Cuando \textsc{Visitar} va a procesar un hijo, y salvo el centinela inicial $-1$ cuando aún no hay hojas,
+$M$ es el máximo de aciertos entre todas las hojas lexicográficamente anteriores (evaluadas o descartadas)
+y \textit{mejor} es la primera de ellas que lo alcanza; además $\mathit{usadas}=n\cdot(\text{hojas evaluadas})\le B$.
+\end{invariante}
+
+\emph{Inicio}: no hay hojas anteriores; $M=-1$ y $\mathit{usadas}=0$. \emph{Mantenimiento}: una hoja evaluada
+actualiza el máximo solo si lo supera estrictamente, así que la primera que lo alcanza permanece; una rama
+podada solo contiene hojas con aciertos $\le U\le M$ (proposición~\ref{prop:cota}), que no aumentan el
+máximo y, por ser posteriores, no son la primera en alcanzarlo (proposición~\ref{prop:poda}); cada hoja se
+paga solo si caben sus $n$ consultas. \emph{Terminación}: el árbol es finito. Si el recorrido termina sin
+agotarse, todas las hojas son anteriores al final y \textit{mejor} es la primera configuración óptima: la
+misma que da la exhaustiva. \codigo{validar.py} lo comprueba en 20 instancias aleatorias, en las cinco
+semillas con los parámetros anteriores y en una instancia del caso del curso ($C=32\,768$, $n=100$). Si se
+agota el presupuesto, el resultado es la mejor hoja evaluada, sin certificado; si $B<n$, no hay ganador.
+
+\subsection{Deducción de eficiencia}\label{sec:eficiencia-exacta}
+
+\paragraph{Modelo de costo.} Suponemos que cada acceso a una máscara y cada operación de bits cuestan
+una unidad (enteros de una palabra, porque $k_i\le8$) y que guardar o leer una pareja en un diccionario
+tiene costo esperado amortizado constante. Con ranuras de muchísimas opciones, las máscaras ocuparían
+varias palabras y habría que añadir ese costo. La variable que crece es $n$ (con $k$ fijo) o $C$ (con $n$
+fijo); salvo que se diga lo contrario, $d$ es fijo.
+
+\paragraph{Exhaustiva: conteo exacto de consultas.} Con memoria vacía, la exhaustiva evalúa
+$H=\min\bigl(C,\lfloor B/n\rfloor\bigr)$ hojas completas y hace $Q=nH$ consultas. En la corrida completa
+($B\ge Cn$), el ciclo externo recorre las $C$ hojas y el interno las $n$ instancias; cada iteración interna hace
+exactamente una consulta:
+\[
+Q_{\mathrm{exh}}=\sum_{c=1}^{C}\sum_{j=1}^{n}1=\sum_{c=1}^{C}n=Cn .
+\]
+En el caso del curso, $Q=32\,768\cdot100=3\,276\,800$; con temperatura, $98\,304\cdot100=9\,830\,400$. El
+número de consultas no depende de las respuestas: el mejor y el peor caso coinciden. Con el modelo real,
+cada consulta es una generación de hasta 384 tokens (\codigo{max\_new\_tokens} del oráculo) en GPU: con
+caché vacía, la exhaustiva requeriría 3\,276\,800 generaciones, muy por encima del tope de 10\,000 del
+cuaderno (no cronometramos el modelo real).
+
+\paragraph{Exhaustiva: del conteo al tiempo.} Cada consulta comprueba a lo sumo $d$ pertenencias (se
+detiene en la primera que falla) y guarda un resultado. Si $\alpha$ es el costo por hoja (crear la tupla y
+comparar con el mejor) y $\beta+\gamma d_j$ el de la pareja $j$, con $1\le d_j\le d$,
+\[
+C(\alpha+n\beta)\ \le\ T(C,n)\ \le\ C\bigl(\alpha+n(\beta+\gamma d)\bigr).
+\]
+Con $d$ fijo y $n\ge1$, ambas cotas son proporcionales a $Cn$: el tiempo del recorrido completo es
+$\Theta(Cn)$. Si $d$ crece, un lote con instancias que permiten todo obliga a revisar las $d$ ranuras de cada
+pareja y el tiempo es $\Theta(dCn)$; como $C=\prod k_i\ge2^d$ cuando todas las $k_i\ge2$, es exponencial
+en $d$; con $k_i=k$, $C=k^d$ y $T=\Theta(dk^dn)$. Distinguimos tres cosas: la función exacta de consultas
+($Cn$), su orden ($\Theta(Cn)$ con $d$ fijo) y el tiempo medido en segundos, que debe crecer
+aproximadamente en proporción a $Cn$ (sección~\ref{sec:experimentos}). La memoria guarda hasta $Cn$
+resultados.
+
+\paragraph{Poda: consultas.} Cada hoja visitada se paga con exactamente $n$ consultas y las hojas
+visitadas son a lo sumo $C$:
+\[
+Q_{\mathrm{poda}}=n\cdot H\le Cn,\qquad H=\text{hojas evaluadas}.
+\]
+
+\paragraph{Poda: revisiones de reglas (trabajo de las cotas, contado aparte).} En un nodo del nivel
+$\ell-1$ con $\ell\le d-1$, cada uno de sus $k_\ell$ hijos filtra la lista del padre, de tamaño a lo sumo $n$.
+Sumando sobre los $P_\ell$ hijos de cada nivel interno,
+\[
+A\le\sum_{\ell=1}^{d-1}P_\ell\cdot n=n\sum_{\ell=1}^{d-1}P_\ell .
+\]
+Con $k=(8,8,8,8,8)$: $P_1,\dots,P_4=8,64,512,4\,096$, cuya suma es 4\,680, de modo que $A\le4\,680\,n$
+(468\,000 con $n=100$). Si todas las $k_i\ge2$, $P_{d-1}\le C/2$, $P_{d-2}\le C/4,\dots$, así que
+$\sum_{\ell<d}P_\ell<C$ y también $A\le Cn$; si hay ranuras de una sola opción, basta
+$\sum_{\ell<d}P_\ell\le(d-1)C$. Con $d$ fijo, el trabajo total de la poda (consultas más revisiones) es
+$O(Cn)$.
+
+\paragraph{La cota del peor caso se alcanza (caso sin poda).} Si todas las instancias permiten todo en
+las ranuras $1,\dots,d-1$ y en la última exigen una opción, repartida por igual entre las $k_d\ge2$ opciones
+($n$ múltiplo de $k_d$), toda hoja acierta $n/k_d$ y todo prefijo interno tiene $U=n>n/k_d$: no se poda
+nada, $Q=Cn$ y $A=n\sum_{\ell<d}P_\ell$ exactamente. En ese caso la poda trabaja más que la exhaustiva.
+
+\paragraph{Caso favorable.} Ninguna ejecución completa paga menos de las $k_d$ hojas del primer padre,
+porque antes de la primera hoja $M=-1$. Si la primera hoja acierta las $n$ instancias, todos los hermanos
+posteriores de los niveles internos se podan tras calcular su cota: $Q=k_dn$ y $A=n\sum_{\ell<d}k_\ell$; es
+decir, $\Theta(n)$ para $k$ y $d$ fijos.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrrrrrl}
+\toprule
+Caso con $k=(2,3,2,4)$, $n=8$ & $H$ & $Q$ poda & $A$ & Podadas & $Q$ exhaustiva & Ganadora (aciertos) \\
+\midrule
+Favorable: todas exigen la opción 1 & 4 & 32 & 56 & 4 & 384 & 0-0-0-0 (8) en ambos \\
+Sin poda: última ranura repartida & 48 & 384 & 160 & 0 & 384 & 0-0-0-0 (2) en ambos \\
+\bottomrule
+\end{tabular}
+\caption{Dos casos extremos con $C=48$. En el favorable, $Q=k_dn=4\cdot8$ y $A=n(k_1+k_2+k_3)=8\cdot7$; en el
+caso sin poda, $Q=Cn=384$ y $A=n(P_1+P_2+P_3)=8(2+6+12)=160$, la cota exacta. En ambos la poda devuelve
+la misma ganadora y el mismo desempate que la exhaustiva (\codigo{validar.py}, pruebas 11, 13 y 13b).}
+\label{tab:casos-poda}
+\end{table}
+
+No damos un caso promedio sin suponer una distribución; en nuestros datos, con $n=100$, la poda pagó en
+promedio \PodaHojas{} de las 32\,768 hojas.
+
+\paragraph{Relación con los temas del curso.} Exhaustiva: fuerza bruta sobre un producto cartesiano y
+sumatoria doble desde ciclos anidados. Backtracking: recursión con ambientes en la pila de llamadas,
+árbol de estados, ramificación y acotamiento con cota superior frente a cota inferior, e invariante de
+recorrido.
+
+% --- secciones/05_rondas.tex ---
+\section{B. Descarte por rondas (Successive Halving)}\label{sec:rondas}
+
+La idea es repartir una muestra pequeña a todas las candidatas, conservar la mejor mitad y ampliar las
+observaciones de las sobrevivientes. Es un descarte iterativo por rondas con muestras crecientes: cada ronda
+reduce las candidatas a la mitad (como la búsqueda binaria reduce el intervalo) mientras la muestra se
+duplica. El enunciado lo llama «divide y vencerás por rondas», pero no se combinan subproblemas: es más
+preciso describirlo como reducir y vencer por un factor constante. Es una adaptación didáctica
+de~\cite{jamieson}, no una aplicación automática de sus teoremas: sus garantías suponen pérdidas que
+convergen y un presupuesto por ronda que aquí no se cumplen literalmente, así que no las invocamos.
+Es además el reparto \emph{adaptativo} del enunciado (sección~\ref{sec:reparto}).
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+\multicolumn{2}{c}{\textsc{Rondas}} \\
+\midrule
+Entrada & Candidatas iniciales (todas las de $\C$, o una muestra de $a_0$) en orden lexicográfico; instancias $P_1,\dots,P_n$; $B$; $n_0\ge1$. \\
+Salida & Ganadora, aciertos y muestra $t$ de la última ronda completa; si no cabe ninguna ronda, «sin ganador» con aciertos y muestra 0, $Q=0$ y sobrante $B$. Además $Q$, registro con $m_c$ y estado. \\
+Variables & \textit{activos}, \textit{anterior} $=t_{r-1}$ (inicia en 0), \textit{objetivo} $=t_r$, \textit{ganador}. \\
+Desempate & Ordenar por puntaje descendente y, en empate, por orden lexicográfico; se conservan las primeras $\lceil a_r/2\rceil$. \\
+Parada & (1) la ronda siguiente no cabe en el saldo; (2) queda una sola candidata; (3) $t_r=n$. \\
+Precondiciones & $C,n,n_0\ge1$, $B\ge0$; memoria vacía. \\
+\bottomrule
+\end{tabularx}
+\caption{Contrato del descarte por rondas.}
+\end{table}
+
+\begin{algorithm}[H]
+\caption{Descarte por rondas}\label{alg:rondas}
+\small
+\begin{algorithmic}[1]
+\Function{Rondas}{$\mathit{candidatas},P,B,n_0$}
+  \State $\mathit{activos}\gets\mathit{candidatas}$; $\mathit{anterior}\gets0$; $\mathit{objetivo}\gets\min(n_0,n)$; $\mathit{ganador}\gets$ sin ganador
+  \While{$\mathit{activos}$ no esté vacío}
+    \State $\mathit{costo}\gets|\mathit{activos}|\cdot(\mathit{objetivo}-\mathit{anterior})$
+    \If{$\mathit{costo}>B-\mathit{usadas}$}
+      \If{$\mathit{ganador}$ es sin ganador} \Return sin ganador, muestra 0, $Q=0$ \Comment{no cupo ni la ronda 0}\EndIf
+      \State \Return $\mathit{ganador}$, presupuesto agotado \Comment{el sobrante queda sin usar}
+    \EndIf
+    \ForAll{$c\in\mathit{activos}$}
+      \State $\mathit{puntaje}[c]\gets\sum_{j=1}^{\mathit{objetivo}}\Call{Consultar}{c,j}$ \Comment{solo $j>\mathit{anterior}$ son nuevas}
+    \EndFor
+    \State ordenar $\mathit{activos}$ por puntaje descendente y, en empate, por orden lexicográfico
+    \State $\mathit{ganador}\gets$ primer elemento de $\mathit{activos}$
+    \If{$|\mathit{activos}|=1$ \textbf{o} $\mathit{objetivo}=n$} \Return $\mathit{ganador}$, completo \EndIf
+    \State conservar los primeros $\lceil|\mathit{activos}|/2\rceil$
+    \If{$|\mathit{activos}|=1$} \Return $\mathit{ganador}$, completo \EndIf
+    \State $\mathit{anterior}\gets\mathit{objetivo}$; $\mathit{objetivo}\gets\min(n,2\cdot\mathit{objetivo})$
+  \EndWhile
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{invariante}[Rondas]\label{inv:rondas}
+Al iniciar la ronda $r$ (si no hubo parada): (a) hay $a_r=\lceil a_0/2^r\rceil$ activas, es decir,
+$a_{r+1}=\lceil a_r/2\rceil$; (b) cada activa tiene en memoria las respuestas a las instancias
+$1,\dots,t_{r-1}$, con $t_{-1}=0$ y $t_r=\min(n,n_0 2^r)$; (c) $\mathit{usadas}=\sum_{s<r}a_s(t_s-t_{s-1})\le B$.
+\end{invariante}
+
+(a) vale porque para todo real $x$, $\lceil\lceil x\rceil/2\rceil=\lceil x/2\rceil$: ambos son el menor entero $h$ con
+$2h\ge x$. (b) vale porque la ronda anterior evaluó a todas sus activas en $1,\dots,t_{r-1}$ y descartar no
+borra memoria. (c) vale porque cada ronda se financia completa antes de empezar. De (b) se sigue que la
+ronda $r$ solo paga las instancias $t_{r-1}+1,\dots,t_r$ de cada activa: su costo es exactamente
+$a_r(t_r-t_{r-1})$. Las lecturas de memoria de esa ronda son $a_rt_{r-1}$.
+
+\paragraph{Paradas.} (1) \emph{Presupuesto}: la ronda siguiente no cabe en el saldo; se devuelve el ganador
+de la última ronda terminada y el sobrante queda sin usar; si no cabe ni la ronda 0
+($B<a_0\min(n_0,n)$), no hay ganador. (2) \emph{Muestra completa}: se llegó a $t_r=n$; repetir instancias
+deterministas no aporta información (con un modelo a temperatura 0 el oráculo es determinista y su caché
+las devolvería sin costo). (3) \emph{Una sola candidata}.
+
+\paragraph{Rondas sobre una muestra.} Con el tope del cuaderno, $B=10\,000<Cn_0=65\,536$: las rondas no
+pueden pagar ni la primera muestra de las 32\,768 configuraciones. La variante \emph{rondas sobre una
+muestra} sortea, con la semilla, $a_0$ configuraciones sin repetición, donde $a_0$ es la mayor potencia de
+dos (o $C$, si cabe) cuyo plan completo cuesta a lo sumo $B$, y les aplica el mismo algoritmo. Con
+$B=10\,000$ y $n=100$ resulta $a_0=1\,024$, con un plan de 7\,744 consultas (tabla~\ref{tab:rondas}).
+
+\subsection{Prueba de escritorio y riesgo}
+
+Cuatro configuraciones $A=00$, $B=01$, $C=10$, $D=11$ y cuatro instancias; $n_0=1$ y presupuesto suficiente.
+$P_1$ acepta 00 y 01; $P_2$, $P_3$ y $P_4$ aceptan solo 10.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccccccc}
+\toprule
+Config. & $P_1$ & $P_2$ & $P_3$ & $P_4$ & Ronda 0 ($t=1$) & Ronda 1 ($t=2$) & Total real \\
+\midrule
+$A=00$ & 1 & 0 & 0 & 0 & 1 & 1/2 & 1/4 \\
+$B=01$ & 1 & 0 & 0 & 0 & 1 & 1/2 & 1/4 \\
+$C=10$ & 0 & 1 & 1 & 1 & 0 (descartada) & --- & 3/4 \\
+$D=11$ & 0 & 0 & 0 & 0 & 0 (descartada) & --- & 0/4 \\
+\bottomrule
+\end{tabular}
+\caption{Traza de las rondas donde la mejor se descarta temprano (\codigo{validar.py}, prueba 6).}
+\label{tab:traza-rondas}
+\end{table}
+
+Ronda 0: $4\cdot1=4$ consultas; sobreviven $A$ y $B$. Ronda 1: cada sobreviviente solo necesita $P_2$:
+$2\cdot(2-1)=2$ consultas. $A$ y $B$ empatan con 1/2, se conserva $\lceil2/2\rceil=1$ y gana $A$ por orden.
+Total $4+2=6$ consultas, con $m_c=(2,2,1,1)$. Sin embargo $C$, descartada en la primera ronda, era la mejor
+con 3/4: la selección temprana con muestras pequeñas no garantiza el óptimo. Con el criterio todo-o-nada y
+muestras de 2 instancias hay muchísimos empates en 0; el cuaderno del curso advierte justamente que «con
+menos [de 100 instancias], los pasos cerca del piso se confunden con cero».
+
+\subsection{Conteo con redondeos, memoria y saldo}
+
+Con $a_{r+1}=\lceil a_r/2\rceil$, $t_r=\min(n,n_0 2^r)$ y $t_{-1}=0$, el número exacto de consultas nuevas en las
+$s$ rondas completas es
+\[
+Q_{\mathrm{rondas}}=\sum_{r=0}^{s-1}a_r\,(t_r-t_{r-1}).
+\]
+La tabla~\ref{tab:rondas-saldo} desarrolla el caso principal ronda por ronda: activas, tamaño de muestra,
+nuevas preguntas por candidata, gasto de la ronda, gasto acumulado, saldo y, para contrastar, el modelo
+ideal sin memoria que vuelve a cobrar la muestra entera ($a_rt_r$ por ronda).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{rrrrrrrrr}
+\toprule
+ & & & & \multicolumn{3}{c}{Con caché (implementación)} & \multicolumn{2}{c}{Sin caché (ideal)} \\
+\cmidrule(lr){5-7}\cmidrule(lr){8-9}
+$r$ & $a_r$ & $t_r$ & $t_r-t_{r-1}$ & gasto & acumulado & saldo & $a_rt_r$ & acumulado \\
+\midrule
+0 & 32\,768 & 2 & 2 & 65\,536 & 65\,536 & 196\,608 & 65\,536 & 65\,536 \\
+1 & 16\,384 & 4 & 2 & 32\,768 & 98\,304 & 163\,840 & 65\,536 & 131\,072 \\
+2 & 8\,192 & 8 & 4 & 32\,768 & 131\,072 & 131\,072 & 65\,536 & 196\,608 \\
+3 & 4\,096 & 16 & 8 & 32\,768 & 163\,840 & 98\,304 & 65\,536 & 262\,144 \\
+4 & 2\,048 & 32 & 16 & 32\,768 & 196\,608 & 65\,536 & 65\,536 & 327\,680 \\
+5 & 1\,024 & 64 & 32 & 32\,768 & 229\,376 & 32\,768 & 65\,536 & 393\,216 \\
+6 & 512 & 100 & 36 & 18\,432 & 247\,808 & 14\,336 & 51\,200 & 444\,416 \\
+\midrule
+\multicolumn{5}{l}{Total y saldo final con $B=8C=262\,144$} & 247\,808 & 14\,336 & & 444\,416 \\
+\bottomrule
+\end{tabular}
+\caption{Rondas con $C=32\,768$, $n=100$, $n_0=2$ y $B=8C=262\,144$, calculadas con \codigo{plan\_rondas}.
+Para tras la ronda 6 porque $t_6=n$. El modelo sin caché no cabría en $B$ (444\,416 $>$ 262\,144). Es el control
+del código actual: las cinco corridas del caso principal gastan exactamente 247\,808
+(tabla~\ref{tab:principal}).}
+\label{tab:rondas-saldo}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_rondas.tex ---
+% Generado por tablas_informe.py desde resultados/*.csv
+\begin{tabular}{rrr|rrr|rrr|rrr}
+\toprule
+ & & & \multicolumn{3}{c|}{$C=32\,768$, $B=8C$} & \multicolumn{3}{c|}{muestra $a_0=1\,024$, $B=10\,000$} & \multicolumn{3}{c}{$C=98\,304$ (temp.), $B=8C$} \\
+$r$ & $t_r$ & $t_r-t_{r-1}$ & $a_r$ & costo & acum. & $a_r$ & costo & acum. & $a_r$ & costo & acum. \\
+\midrule
+0 & 2 & 2 & 32\,768 & 65\,536 & 65\,536 & 1\,024 & 2\,048 & 2\,048 & 98\,304 & 196\,608 & 196\,608 \\
+1 & 4 & 2 & 16\,384 & 32\,768 & 98\,304 & 512 & 1\,024 & 3\,072 & 49\,152 & 98\,304 & 294\,912 \\
+2 & 8 & 4 & 8\,192 & 32\,768 & 131\,072 & 256 & 1\,024 & 4\,096 & 24\,576 & 98\,304 & 393\,216 \\
+3 & 16 & 8 & 4\,096 & 32\,768 & 163\,840 & 128 & 1\,024 & 5\,120 & 12\,288 & 98\,304 & 491\,520 \\
+4 & 32 & 16 & 2\,048 & 32\,768 & 196\,608 & 64 & 1\,024 & 6\,144 & 6\,144 & 98\,304 & 589\,824 \\
+5 & 64 & 32 & 1\,024 & 32\,768 & 229\,376 & 32 & 1\,024 & 7\,168 & 3\,072 & 98\,304 & 688\,128 \\
+6 & 100 & 36 & 512 & 18\,432 & 247\,808 & 16 & 576 & 7\,744 & 1\,536 & 55\,296 & 743\,424 \\
+\midrule
+\multicolumn{3}{l|}{Total con $B$ suficiente} & \multicolumn{3}{r|}{247\,808} & \multicolumn{3}{r|}{7\,744} & \multicolumn{3}{r}{743\,424} \\
+\multicolumn{3}{l|}{Gasto con ese $B$ (sobrante)} & \multicolumn{3}{r|}{247\,808 (14\,336)} & \multicolumn{3}{r|}{7\,744 (2\,256)} & \multicolumn{3}{r}{743\,424 (43\,008)} \\
+\bottomrule
+\end{tabular}
+}
+\caption{Rondas con $n=100$ y $n_0=2$ en los tres escenarios que usan rondas completas, calculadas con el
+planificador. En los tres casos el plan completo cabe en el $B$ indicado; con el tope del cuaderno, $a_0=1\,024$
+es el mayor tamaño que permite nuestra regla de potencias de dos.}
+\label{tab:rondas}
+\end{table}
+
+\paragraph{Ejemplo de tablero.} Para practicar a mano conviene el caso pequeño del informe anterior:
+$C=144$, $n=150$, $n_0=2$ (tabla~\ref{tab:rondas144}). Con presupuesto suficiente se requieren 1\,260
+consultas; con $B=1\,152$ se gastan 1\,024, sobran 128 y la ronda siguiente costaría 192.
+
+\begin{table}[H]
+\centering\small
+% --- fuente/tablas/tabla_rondas_144.tex ---
+% Generado por tablas_informe.py desde resultados/*.csv
+\begin{tabular}{rrrrrrr}
+\toprule
+$r$ & $a_r$ & $t_r$ & $t_r-t_{r-1}$ & costo & acumulado & saldo con $B=1\,152$ \\
+\midrule
+0 & 144 & 2 & 2 & 288 & 288 & 864 \\
+1 & 72 & 4 & 2 & 144 & 432 & 720 \\
+2 & 36 & 8 & 4 & 144 & 576 & 576 \\
+3 & 18 & 16 & 8 & 144 & 720 & 432 \\
+4 & 9 & 32 & 16 & 144 & 864 & 288 \\
+5 & 5 & 64 & 32 & 160 & 1\,024 & 128 \\
+6 & 3 & 128 & 64 & 192 & 1\,216$^{\dagger}$ & no cabe \\
+7 & 2 & 150 & 22 & 44 & 1\,260 & no cabe \\
+\midrule
+\multicolumn{4}{l}{Total con $B$ suficiente} & \multicolumn{3}{r}{1\,260} \\
+\multicolumn{4}{l}{Con $B=1\,152$: gasto (sobrante)} & \multicolumn{3}{r}{1\,024 (128)} \\
+\bottomrule
+\end{tabular}
+
+\caption{Rondas con $C=144$, $n=150$, $n_0=2$ (parámetros del informe anterior). $\dagger$: primera ronda que
+no cabe en $B=1\,152$; desde ahí el método se detiene y devuelve la ganadora de la ronda 5.}
+\label{tab:rondas144}
+\end{table}
+
+\paragraph{Efecto de cada detalle.}
+\begin{itemize}
+\item \emph{Redondeo}: con 9 activas se conservan $\lceil9/2\rceil=5$; nunca se descarta más de la mitad.
+Cuesta una candidata extra por ronda impar. Con $C=32\,768=2^{15}$ todas las mitades son exactas.
+\item \emph{Tope $n$}: la muestra deseada 128 supera las 100 instancias; la última ronda solo agrega
+$100-64=36$ instancias por sobreviviente.
+\item \emph{Memoria}: sin reutilizar, cada ronda pagaría la muestra completa, $\sum_ra_rt_r=444\,416$
+consultas para $C=32\,768$, casi el doble de 247\,808.
+\item \emph{Ordenación}: el desempate lexicográfico hace el resultado reproducible; ordenar cuesta
+$O(a_r\log a_r)$ comparaciones por ronda, $O(C\log C)$ en total.
+\end{itemize}
+
+\paragraph{Contraste con el enunciado.} El enunciado suma
+$\sum_{r=0}^{\log_2C-1}\frac{C}{2^r}\cdot n_02^r=Cn_0\log_2C$. Esa fórmula supone (i) $C$ potencia de 2, (ii) que
+cada ronda vuelve a pagar la muestra completa (sin memoria) y (iii) que nunca se alcanza el tope $n$.
+Además mezcla dos tamaños: dice $C=144$ pero sustituye 3\,840 y cita 91\,444. El producto continuo es
+$3\,840\cdot2\cdot\log_23\,840\approx91\,444{,}92$, que no es entero; si se redondea hacia arriba el número de
+rondas, el producto idealizado es $3\,840\cdot2\cdot\lceil\log_23\,840\rceil=3\,840\cdot2\cdot12=92\,160$. Ninguno de
+los dos constituye por sí solo un conteo de rondas discretas: con 3\,840 candidatas, $\lceil a_r/2\rceil$ y el tope $n$,
+el número de candidatas por ronda no es $C/2^r$ y el gasto depende de la memoria. Para el caso del curso,
+$C=2^{15}$: la fórmula del enunciado da $32\,768\cdot2\cdot15=983\,040$; con memoria y sin tope,
+$Cn_0(R+1)/2=524\,288$; sin memoria pero con tope, 444\,416; y con memoria y tope $n=100$, que es lo que
+ejecutamos, 247\,808. Ninguna de las convenciones de cobro calculadas aquí produce 91\,444.
+
+\paragraph{Orden de crecimiento.} Si $C=2^R\ge2$, el presupuesto alcanza y $n\ge n_02^{R-1}$ (el tope no
+actúa), se hacen $R$ rondas y
+\[
+Q=Cn_0+\sum_{r=1}^{R-1}\frac{C}{2^r}\bigl(n_02^r-n_02^{r-1}\bigr)=Cn_0+\sum_{r=1}^{R-1}\frac{Cn_0}{2}
+=Cn_0\,\frac{R+1}{2}=\Theta(Cn_0\log C).
+\]
+Sin memoria serían $Cn_0R$; la razón entre ambos, $2R/(R+1)$, tiende a 2. Con $C=1$ se intenta una sola
+muestra de $\min(n,n_0)$. Para todo $C\ge1$, con techos y también cuando el tope o $B$ cortan,
+$Q=O\bigl(Cn_0(1+\log C)\bigr)$; si $n_0$ es fijo se absorbe en la constante. La afirmación del enunciado de que
+el costo es «independiente de $n$» describe esa cota, pero el tope también da $Q\le Cn$ porque cada pareja
+se paga una vez, y siempre $Q\le B$. El tiempo incluye además enumerar las $a_0$ candidatas
+($\Theta(a_0d)$), las lecturas $\sum_ra_rt_{r-1}$ y la ordenación: $O(Cn_0\log C+C\log C)$ para $d$ fijo.
+
+\paragraph{Relación con los temas del curso.} Reducir y vencer por un factor constante, sumatorias con
+techos, invariante de ciclo y reutilización de resultados (memoización de la caché).
+
+% --- secciones/06_local.tex ---
+\section{C. Búsqueda local por coordenadas}\label{sec:local}
+
+El estado actual es una configuración. Un \emph{vecino} se obtiene cambiando una sola coordenada: la
+vecindad en la ranura $i$ es $N_i(c)=\{c': c'_h=c_h\ \text{para}\ h\neq i\}$, con $k_i$ elementos (incluida $c$), y la
+vecindad completa $N(c)=\bigcup_iN_i(c)$ tiene $1+\sum_i(k_i-1)$ elementos. En la clase de heurísticos sobre el
+TSP, el movimiento 2-opt define qué recorridos son vecinos; aquí ese papel lo cumple cambiar una
+coordenada. Todas las configuraciones se puntúan con la misma muestra fija: las primeras $m$ instancias.
+Siguiendo el consejo del cuaderno del curso («Midan cada candidata sobre las mismas 100 instancias»),
+usamos $m=n$. El README del repositorio describe este comportamiento: «Reparar una ranura a la vez sube
+de a escalones».
+
+\paragraph{Aceptación, empates, inicio, presupuesto y pasadas.}
+\begin{itemize}
+\item \emph{Aceptación}: solo se acepta una mejora estricta. En empate se conserva la actual y, entre
+varias mejoras iguales de una ranura, la primera en orden de opciones. Por eso una meseta de
+configuraciones empatadas detiene la búsqueda aunque detrás haya algo mejor.
+\item \emph{Inicio}: por omisión, la opción 1 de cada ranura (la tupla de ceros en Python). Otro inicio
+puede llevar a otro óptimo local; el método es determinista para un inicio dado.
+\item \emph{Presupuesto}: el saldo se comprueba antes de cada evaluación, contando solo las parejas de
+$1..m$ que faltan en memoria. Si no cabe un vecino, se devuelve la mejor opción ya evaluada de esa ranura
+con estado \codigo{presupuesto\_agotado}; si no cabe ni la configuración inicial, no hay ganador.
+\item \emph{Límite $L$}: acota el número de pasadas completas por las $d$ ranuras; $L=10$.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+\multicolumn{2}{c}{\textsc{Local}} \\
+\midrule
+Entrada & $k$; instancias; $B$; $m\ge1$; límite $L$ de pasadas; configuración inicial (por omisión, la opción 1 de cada ranura). \\
+Salida & Actual final, sus aciertos en las $m$ instancias, $Q$ y estado: convergencia, límite de pasadas, presupuesto agotado o sin ganador (con muestra 0 y $Q=0$). \\
+Invariante & $p_{\mathrm{Actual}}$ son los aciertos de \textit{actual} en las $m$ instancias y nunca disminuyen. \\
+Parada & Una pasada completa sin cambios (convergencia), $L$ pasadas, o un vecino que no cabe en el saldo. \\
+\bottomrule
+\end{tabularx}
+\caption{Contrato de la búsqueda local.}
+\end{table}
+
+\begin{algorithm}[H]
+\caption{Búsqueda local por coordenadas (saldo comprobado antes de cada evaluación)}\label{alg:local}
+\small
+\begin{algorithmic}[1]
+\Function{Local}{$k,P,B,m,L,\mathit{inicial}$}
+  \State $m\gets\min(m,n)$; $\mathit{actual}\gets\mathit{inicial}$
+  \If{$m=0$ \textbf{o} \Call{Nuevas}{$\mathit{actual}$} $>B-\mathit{usadas}$}
+    \State \Return sin ganador, muestra 0, $Q=0$ \Comment{Nuevas: parejas de $1..m$ que faltan}
+  \EndIf
+  \State $p_{\mathrm{Actual}}\gets\sum_{j=1}^{m}\Call{Consultar}{\mathit{actual},j}$
+  \For{$\mathit{pasada}\gets1$ \textbf{hasta} $L$}
+    \State $\mathit{cambio}\gets$ falso
+    \For{$i\gets1$ \textbf{hasta} $d$}
+      \State $\mathit{mejor}\gets\mathit{actual}$; $\mathit{mejorP}\gets p_{\mathrm{Actual}}$
+      \For{$v\gets1$ \textbf{hasta} $k_i$}
+        \State $\mathit{vecino}\gets\mathit{actual}$ con la ranura $i$ cambiada a $v$
+        \If{\Call{Nuevas}{$\mathit{vecino}$} $>B-\mathit{usadas}$} \Return $\mathit{mejor}$, presupuesto agotado \EndIf
+        \State $p\gets\sum_{j=1}^{m}\Call{Consultar}{\mathit{vecino},j}$ \Comment{reutiliza parejas ya consultadas}
+        \If{$p>\mathit{mejorP}$} $\mathit{mejor}\gets\mathit{vecino}$; $\mathit{mejorP}\gets p$ \Comment{se actualizan ambos}\EndIf
+      \EndFor
+      \If{$\mathit{mejor}\neq\mathit{actual}$} $\mathit{actual}\gets\mathit{mejor}$; $p_{\mathrm{Actual}}\gets\mathit{mejorP}$; $\mathit{cambio}\gets$ verdadero \EndIf
+    \EndFor
+    \If{\textbf{no} $\mathit{cambio}$} \Return $\mathit{actual}$, convergencia \EndIf
+  \EndFor
+  \State \Return $\mathit{actual}$, límite de pasadas
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+El informe anterior evaluaba la configuración inicial antes de comprobar el saldo; con $B<m$ eso habría
+pagado una muestra imposible. Aquí el saldo se comprueba antes de cada evaluación, contando solo las
+parejas que faltan en memoria (\codigo{validar.py} prueba $B=m-1$ y $B=m$, y el caso $B=2<m=3$ de la
+sección~\ref{sec:contrato}). Si se corta dentro de una ranura, se devuelve la mejor opción ya evaluada de esa
+ranura.
+
+\paragraph{Traza y contraejemplo de óptimo local.} Dos ranuras binarias (las otras tres con una sola opción)
+y cuatro instancias: una acepta todo, otra solo 00 y dos solo 11. Los aciertos son 00: 2, 01: 1, 10: 1 y 11: 3.
+Desde 00 (2 aciertos, 4 consultas): en la ranura 1 se compara 10 (1 acierto, 4 consultas nuevas) y se
+conserva 00; en la ranura 2 se compara 01 (1 acierto, 4 consultas nuevas) y se conserva 00; en las ranuras 3 a
+5 la única opción es la actual (solo lecturas). No hubo cambios: termina por convergencia con 12 consultas,
+aunque 11, con 3 aciertos, está fuera de la vecindad de 00 porque difiere en dos coordenadas
+(\codigo{validar.py}, prueba 9). El riesgo aparece cuando las instrucciones no son independientes: la regla
+de 11 exige las dos opciones a la vez, y ningún cambio de una sola coordenada lo descubre. En el oráculo real
+este riesgo podría ser mayor: según los comentarios del código del curso, las «superficies» de las ranuras
+se solapan a medias con una vecina, de modo que una opción puede ser buena solo en combinación con otra.
+No lo medimos.
+
+\paragraph{Qué certifica cada estado.} Tras procesar la ranura $i$, \textit{actual} es la mejor (con desempate)
+de su vecindad $N_i$ en la muestra. Una pasada completa sin cambios certifica un \emph{óptimo local débil}:
+ninguna configuración que difiera en una sola ranura es estrictamente mejor en esas $m$ instancias. Un corte
+por límite de pasadas o por presupuesto no certifica eso y se reporta con su propio estado.
+
+\paragraph{Conteo (cota, no igualdad).} Sea $S=\sum_{i=1}^d(k_i-1)$. En una pasada, cada ranura examina
+$k_i$ opciones, de las cuales una es la actual (ya en memoria); a lo sumo $k_i-1$ son configuraciones nuevas,
+así que cada pasada agrega a lo sumo $S$ configuraciones distintas. Con memoria se consultan como máximo
+$1+LS$ configuraciones distintas, nunca más de $C$, y cada una cuesta a lo sumo $m$ consultas; además el
+saldo nunca se excede:
+\[
+Q_{\mathrm{local}}\le\min\bigl(B,\ m\cdot\min(C,1+LS)\bigr).
+\]
+En el caso del curso, $S=5\cdot7=35$ y $m=100$: la cota es 3\,600, 7\,100 y 10\,600 para $L=1,2,3$, y
+35\,100 para $L=10$. Las corridas gastaron en promedio \LocalConsultas{} consultas (unas 86 configuraciones)
+y convergieron en 2 a 5 pasadas. El trabajo, incluidas las lecturas, es $O(Lm\sum_ik_i)$ más la construcción
+de vecinos; con $d$ fijo coincide con el $O(I\,k_{\max}\,n_0)$ del enunciado, donde allí $I$ son las pasadas y
+$n_0$ la muestra. \emph{Terminación sin $L$}: $p_{\mathrm{Actual}}$ es un entero entre 0 y $m$ que solo sube
+estrictamente, así que hay a lo sumo $m$ pasadas con mejora y una final sin cambios.
+
+\paragraph{Relación con los temas del curso.} Ascenso de colina (voraz por coordenadas), vecindad
+(análoga a 2-opt en el TSP), óptimo local frente a global y una función potencial ($p_{\mathrm{Actual}}$)
+para probar terminación.
+
+% --- secciones/07_reparto.tex ---
+\section{D. Reparto uniforme, adaptativo y búsqueda aleatoria}\label{sec:reparto}
+
+\begin{algorithm}[H]
+\caption{Reparto uniforme}\label{alg:uniforme}
+\small
+\begin{algorithmic}[1]
+\Function{Uniforme}{$\C,P,B$}
+  \State $m\gets\min\bigl(n,\lfloor B/C\rfloor\bigr)$
+  \If{$m=0$} \Return sin ganador, muestra 0, 0 consultas, sobrante $B$ \EndIf
+  \State $\mathit{mejor}\gets$ sin ganador; $\mathit{mayor}\gets-1$
+  \ForAll{$c\in\C$ en orden lexicográfico}
+    \State $a\gets\sum_{j=1}^{m}\Call{Consultar}{c,j}$
+    \If{$a>\mathit{mayor}$} $\mathit{mejor}\gets c$; $\mathit{mayor}\gets a$ \Comment{primera que maximiza entre las examinadas}\EndIf
+  \EndFor
+  \State \Return $\mathit{mejor}$, $Cm$ consultas, sobrante $B-Cm$, completo
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Conteo.} Precondiciones: $C,n\ge1$, $B\ge0$ entero y memoria vacía. Todas reciben las mismas $m$
+primeras instancias, así que
+\[
+Q_{\mathrm{uniforme}}=\sum_{c=1}^{C}\sum_{j=1}^{m}1=Cm\le B,\qquad m=\min\bigl(n,\lfloor B/C\rfloor\bigr),
+\]
+y el sobrante $B-Cm$ es menor que $C$ cuando $m<n$. Si $B<C$, entonces $m=0$: no hay ganador, se gastan 0
+consultas y sobra $B$. Es lo que ocurre con el tope del cuaderno: $10\,000<32\,768$. El tiempo es $\Theta(Cm)$
+para $d$ fijo y $m\ge1$, igual en mejor y peor caso; esto requiere que la memoria de cada configuración crezca
+solo hasta $m$ (una versión que reservara $n$ posiciones por configuración costaría $\Theta(Cn)$, y
+\codigo{validar.py} comprueba que la nuestra no lo hace). Ejemplo: $C=4$, $n=6$, $B=11$: $m=\lfloor11/4\rfloor=2$,
+se hacen 8 consultas y sobran 3. Con $B=8C=262\,144$, $m=8$. La fórmula del enunciado $B=Cm$ vale
+exactamente cuando $C$ divide a $B$ y $B\le Cn$.
+
+\paragraph{Limitación del todo-o-nada.} Con $m$ pequeño muchas configuraciones aciertan 0 o empatan, y el
+máximo de $C$ estimaciones ruidosas sobreestima: precisión de selección \UniformeSeleccion{} frente a
+\UniformeBusqueda{} sobre $n$ en el caso principal.
+
+\paragraph{Reparto adaptativo.} El reparto adaptativo implementado es el descarte por rondas
+(sección~\ref{sec:rondas}): todas las candidatas empiezan con la misma muestra, pero solo las que sobreviven
+reciben instancias adicionales. Comparamos todos los métodos con el mismo $B$, las mismas instancias, las
+mismas semillas y la misma evaluación posterior: precisión sobre las $n$ instancias, en la validación y
+esperada (sección~\ref{sec:mismoB}). Los costos que no compiten bajo $B$ se registran aparte: la referencia
+exhaustiva (\codigo{costo\_referencia\_compartida} $=Cn$, construida una vez por caso) y la validación
+(\codigo{consultas\_reserva} $=87$ por ganadora). La exhaustiva y la poda se ejecutan con límite $Cn$ y se
+reportan por separado.
+
+\paragraph{Búsqueda aleatoria (adaptación del ejemplo del cuaderno).} La celda 4 del cuaderno trae como
+ejemplo 100 llamadas a \codigo{random.choice(CONFIGS)}, cada una medida en las 100 instancias; puede
+repetir configuraciones, que la caché no vuelve a pagar. De ese máximo de 100 llamadas sobre 100 instancias
+tomamos $B=10\,000$. Nuestra línea base sortea sin repetición:
+
+\begin{algorithm}[H]
+\caption{Búsqueda aleatoria sin repetición}\label{alg:aleatoria}
+\small
+\begin{algorithmic}[1]
+\Function{Aleatoria}{$\C,P,B,\mathit{semilla}$}
+  \State $h\gets\min\bigl(C,\lfloor B/n\rfloor\bigr)$
+  \If{$h=0$} \Return sin ganador, muestra 0, 0 consultas \EndIf
+  \State $\mathit{mejor}\gets$ sin ganador; $\mathit{mayor}\gets-1$
+  \ForAll{una de las $h$ configuraciones distintas sorteadas con la semilla}
+    \State $a\gets\sum_{j=1}^{n}\Call{Consultar}{c,j}$
+    \If{$a>\mathit{mayor}$} $\mathit{mejor}\gets c$; $\mathit{mayor}\gets a$ \Comment{conserva el primer máximo sorteado}\EndIf
+  \EndFor
+  \State \Return $\mathit{mejor}$, $\mathit{mayor}$, muestra $n$, $nh$ consultas, completo
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+Así, $Q=nh=n\min(C,\lfloor B/n\rfloor)$: 10\,000 con el tope del cuaderno. Por ejemplo, con $n=3$, $B=7$ y dos
+sorteos de 2 aciertos cada uno, gana el primero, se gastan 6 consultas y sobra 1. Todos los retornos
+abreviados de los algoritmos incluyen además el registro de parejas, del que se obtiene $m_c$.
+
+\subsection{Calidad frente al óptimo}\label{sec:calidad}
+
+\paragraph{Criterio de las clases.} En las clases sobre el TSP, cada heurístico y cada aproximado se
+comparó con el óptimo exacto de la misma instancia y, sobre muchas instancias, se informaron la razón media,
+la peor razón observada y la frecuencia con que se halla el óptimo. Adoptamos ese criterio con el óptimo
+sobre $n$ que certifica la exhaustiva: para cada corrida con ganadora,
+\[
+\text{brecha}=\frac{\OPT-\ALG}{n}\in[0,1],\qquad \OPT=\max_c\sum_jx(c,j),\quad \ALG=\sum_jx(c^*,j),
+\]
+y reportamos la brecha media, la peor brecha observada y cuántas corridas alcanzan el óptimo. La clase 2
+define la razón en maximización como $\OPT/\ALG\ge1$; informamos su inverso $\ALG/\OPT\in[0,1]$, definido
+solo cuando $\OPT>0$, y contamos aparte los lotes con $\OPT=0$ (no hubo ninguno) y las corridas «sin
+ganador», que no tienen brecha.
+
+\paragraph{Las garantías del TSP no se transfieren.} Las cotas 2 de duplicar el árbol de expansión mínima y
+3/2 de Christofides se demuestran para el TSP \emph{métrico}: usan que el árbol de expansión mínima es una
+cota inferior del recorrido óptimo y que los atajos no aumentan el costo por la desigualdad triangular. Aquí
+no hay distancias ni desigualdad triangular, así que esas cotas no se aplican. Tampoco la garantía
+$1-(1-1/k)^k\ge1-1/e$ del voraz de Cobertura Máxima~\cite{nemhauser}: corresponde a otro procedimiento y a
+otra función objetivo.
+
+\paragraph{Sin razón multiplicativa universal.} No conocemos ni demostramos una razón de aproximación
+positiva para las heurísticas. Con una sola ranura de dos opciones, si las primeras $m$ instancias aceptan
+solo la opción 1 y las $n-m$ siguientes solo la 2 (con $n>2m$ y $m$ fijo), el reparto uniforme elige la opción 1,
+que acierta $m$ frente a $n-m$; la razón $m/(n-m)$ tiende a 0 al crecer $n$. Las trazas de las
+secciones~\ref{sec:rondas} y~\ref{sec:local} muestran que rondas y local también pueden perder el óptimo.
+Lo que sí podemos demostrar es una cota \emph{aditiva} sencilla para el reparto uniforme.
+
+\begin{proposicion}[Cota aditiva del reparto uniforme]\label{prop:aditiva}
+Sea un lote de $n$ instancias. Supongamos que todas las configuraciones se evalúan en las mismas $m\ge1$
+instancias del lote y sea $s$ el mayor número de aciertos observado en esas $m$. Entonces la ganadora $c^U$
+suma al menos $s$ aciertos en el lote y cualquier candidata suma a lo sumo $s+n-m$. En consecuencia,
+\[
+\OPT-\ALG\le n-m\qquad\text{y}\qquad\frac{\OPT-\ALG}{n}\le\frac{n-m}{n},
+\]
+y la brecha es cero cuando $m=n$.
+\end{proposicion}
+\begin{proof}
+Sea $M\subseteq\{1,\dots,n\}$ el conjunto de las $m$ instancias evaluadas y $R$ el de las $n-m$ restantes. La
+ganadora maximiza los aciertos en $M$, así que $\sum_{j\in M}x(c^U,j)=s$ y, como $x\ge0$ en $R$,
+$\ALG=\sum_{j\le n}x(c^U,j)\ge s$. Para cualquier $c$, $\sum_{j\in M}x(c,j)\le s$ porque $s$ es el máximo sobre
+todas las configuraciones (todas se evaluaron en $M$), y $\sum_{j\in R}x(c,j)\le|R|=n-m$ porque cada término
+vale a lo sumo 1. Sumando, $\sum_{j\le n}x(c,j)\le s+n-m$; en particular $\OPT\le s+n-m$. Restando,
+$\OPT-\ALG\le n-m$. Si $m=n$, $R=\emptyset$ y la ganadora es un óptimo: es la exhaustiva.
+\end{proof}
+
+\emph{Tipo y alcance.} Es una cota aditiva \emph{a posteriori} sobre el objetivo empírico del lote de
+búsqueda: compara la ganadora con el mejor valor posible en esas mismas $n$ instancias. No es una razón de
+aproximación multiplicativa, no usa ninguna hipótesis sobre el generador y no dice nada de la precisión de
+validación ni de la esperada; las conclusiones sobre la precisión futura requieren evidencia aparte (la
+validación reservada). Es ajustada: en una comprobación por fuerza bruta sobre 13\,586 combinaciones de
+instancias pequeñas y $m$, la cota nunca se violó y se alcanzó con igualdad, con $m<n$, en 387 casos. En el
+caso principal ($m=8$, $n=100$) garantiza una brecha de a lo sumo 0,92, muy holgada frente a la observada
+(tabla~\ref{tab:calidad}): como en la clase 3, la garantía es de peor caso, no una predicción del caso típico.
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_calidad.tex ---
+% Generado por tablas_informe.py desde resultados/*.csv
+\begin{tabular}{llrrcrcc}
+\toprule
+Escenario & Método & Brecha media & Peor brecha & Óptimo & ALG/OPT & OPT$=0$ & Sin ganador \\
+\midrule
+Principal ($B=8C$) & Sin poda (exhaustiva) & 0{,}000 & 0{,}000 & 5/5 & 1{,}000 & 0 & 0 \\
+ & Con poda & 0{,}000 & 0{,}000 & 5/5 & 1{,}000 & 0 & 0 \\
+ & Uniforme & 0{,}038 & 0{,}070 & 1/5 & 0{,}683 & 0 & 0 \\
+ & Rondas & 0{,}008 & 0{,}020 & 3/5 & 0{,}931 & 0 & 0 \\
+ & Local & 0{,}008 & 0{,}030 & 3/5 & 0{,}937 & 0 & 0 \\
+\midrule
+Cuaderno ($B=10\,000$) & Uniforme & --- & --- & 0/5 & --- & 0 & 5 \\
+ & Aleatoria & 0{,}038 & 0{,}060 & 0/5 & 0{,}666 & 0 & 0 \\
+ & Rondas (muestra) & 0{,}032 & 0{,}040 & 0/5 & 0{,}725 & 0 & 0 \\
+ & Local & 0{,}010 & 0{,}030 & 2/5 & 0{,}919 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+}
+\caption{Calidad frente al óptimo sobre $n=100$ ($C=32\,768$, semillas 11, 22, 33, 44 y 55). Brecha en
+precisión sobre $n$: media y peor entre las corridas con ganadora. «Óptimo»: corridas que alcanzan el óptimo.
+ALG/OPT: media con OPT $>0$. Generada desde \codigo{resultados/experimentos.csv}.}
+\label{tab:calidad}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_calidad_presupuesto.tex ---
+% Generado por tablas_informe.py desde resultados/*.csv
+\begin{tabular}{rccccc}
+\toprule
+$B$ & Uniforme & Rondas & Rondas (muestra) & Aleatoria & Local \\
+\midrule
+10\,000 & sin ganador & sin ganador & 0{,}032 (0{,}040) 0/5 & 0{,}038 (0{,}060) 0/5 & 0{,}010 (0{,}030) 2/5 \\
+32\,768 & 0{,}058 (0{,}080) 0/5 & sin ganador & 0{,}024 (0{,}030) 0/5 & 0{,}028 (0{,}050) 0/5 & 0{,}008 (0{,}030) 3/5 \\
+65\,536 & 0{,}052 (0{,}080) 0/5 & 0{,}052 (0{,}080) 0/5 & 0{,}018 (0{,}040) 2/5 & 0{,}028 (0{,}050) 0/5 & 0{,}008 (0{,}030) 3/5 \\
+131\,072 & 0{,}048 (0{,}060) 0/5 & 0{,}038 (0{,}070) 1/5 & 0{,}012 (0{,}020) 2/5 & 0{,}016 (0{,}040) 2/5 & 0{,}008 (0{,}030) 3/5 \\
+262\,144 & 0{,}038 (0{,}070) 1/5 & 0{,}008 (0{,}020) 3/5 & 0{,}008 (0{,}020) 3/5 & 0{,}008 (0{,}020) 2/5 & 0{,}008 (0{,}030) 3/5 \\
+524\,288 & 0{,}038 (0{,}060) 0/5 & 0{,}008 (0{,}020) 3/5 & 0{,}008 (0{,}020) 3/5 & 0{,}008 (0{,}020) 2/5 & 0{,}008 (0{,}030) 3/5 \\
+\bottomrule
+\end{tabular}
+}
+\caption{Calidad al mismo $B$ (escenario \codigo{presupuesto}, $C=32\,768$, $n=100$, cinco semillas). Cada celda:
+brecha media (peor brecha) y corridas que alcanzan el óptimo.}
+\label{tab:calidad-B}
+\end{table}
+
+\paragraph{Lectura.} Los exactos alcanzan el óptimo en las cinco semillas. Con presupuesto amplio, rondas
+y local quedan a 0,008 en promedio y alcanzan el óptimo en tres de cinco semillas; su peor brecha es 0,02 y
+0,03. El reparto uniforme queda a 0,038 en promedio. Con el tope del cuaderno, la búsqueda local es la única
+que alcanza el óptimo (dos de cinco) y su peor brecha (0,03) es menor que la brecha media de las rondas sobre
+muestra (0,032) y de la aleatoria (0,038). Son resultados de este simulador y estas semillas, no una garantía.
+
+% --- secciones/08_supuestos.tex ---
+\section{Inconsistencias entre fuentes y supuestos}\label{sec:supuestos}
+
+\subsection{Diferencias de parámetros}
+
+El enunciado gobierna el problema y la rúbrica; para las cifras que el enunciado deja ambiguas consultamos
+únicamente el repositorio del curso~\cite{oraculo}, en la copia
+\codigo{JuManoel/ADA-2026-2-GP01}, revisión \codigo{4d8358d} (\codigo{4d8358dd7df9f73710d80e0367ed7d95b54208c5}).
+La tabla~\ref{tab:parametros} identifica el archivo y la revisión de cada valor usado. Nuestro experimento
+genera sus propias instancias sintéticas en CPU con esas dimensiones; la validación se reserva hasta después
+de elegir la ganadora.
+
+\begin{table}[H]
+\centering\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.6cm}}
+\toprule
+Valor del Word & Evidencia (revisión \codigo{4d8358d}) & Decisión & Escenario donde se usa \\
+\midrule
+$n=150$ instancias & \codigo{datos\_visibles.json}: 450 instancias; campo \codigo{split}: 100 «busqueda», 87 «validacion», 263 «descartada». La celda 5 de \codigo{proyecto\_oraculo.ipynb} menciona 150 y 300, pero los datos tienen 100 y 87. & $n=100$ de búsqueda y 87 de validación, reservadas hasta después de elegir. Instancias sintéticas propias con esas dimensiones. & Principal, cuaderno, presupuesto, temperatura. $n=150$ solo en la campaña «anterior». \\
+$|C|=3\,840$ con 5 categorías de hasta 4 opciones & Imposible: a lo sumo $4^5=1\,024$. \codigo{oraculo.py}, líneas 203--227 (\codigo{TEMPERATURAS}, \codigo{RANURAS}, \codigo{espacio()}): 5 ranuras de 8 opciones, $8^5=32\,768$. & $C=32\,768$ en el escenario principal. $3\,840=(4,4,4,6,10)$ solo como escenario histórico identificable (\codigo{C3840}). & Principal; \codigo{C3840} en «anterior». \\
+Ejemplo de $144$ & $(2,2,3,3,4)$ del informe anterior. & Ejemplo pequeño, tabla de rondas para el tablero y caso inicial de la demo. & Demo, tabla~\ref{tab:rondas144}, «anterior». \\
+Temperatura: $|C|=432$ & Tres niveles (\codigo{TEMPERATURAS = [0.0, 0.3, 0.7]}) dan $3\cdot|C|$; $432=3\cdot144$ corresponde a 144 configuraciones base. & Con el espacio del curso: $3\cdot32\,768=98\,304$. & \codigo{temperatura}; 432 en «anterior». \\
+$B$ no fijado & Celda 8 de \codigo{proyecto\_oraculo.ipynb}: \codigo{MAX\_EVALS = 100} evaluaciones sobre \codigo{INSTANCIAS = busqueda} (100): 10\,000 consultas. & $B$ editable. $B=10\,000$ como tope realista; $B=8C$ como presupuesto amplio. & \codigo{cuaderno} y \codigo{presupuesto} ($B=10\,000$); \codigo{variar\_n}, \codigo{variar\_C}, \codigo{temperatura} ($8C$). \\
+$T(3\,840,2)=91\,444$ & $3\,840\cdot2\cdot\log_23\,840\approx91\,444{,}92$; con techo, 92\,160. Ninguno es un conteo de rondas discretas (sección~\ref{sec:rondas}). & $Q=\sum_ra_r(t_r-t_{r-1})$ con caché; control: 247\,808 para $C=32\,768$, $n=100$, $n_0=2$, $B=8C$. & Rondas. \\
+$n_0=2$; $k_{\max}=4$ & El oráculo tiene 8 opciones por ranura. & Se conserva $n_0=2$; $k_{\max}=8$. & Todos. \\
+\bottomrule
+\end{tabularx}
+\caption{Valor del Word, evidencia, decisión y escenario. Solo se consultaron en el repositorio externo los
+valores de esta tabla; la arquitectura, la rúbrica, los datos sintéticos y los entregables se rigen por el
+enunciado y por este proyecto.}
+\label{tab:parametros}
+\end{table}
+
+\subsection{Otras diferencias}
+
+\begin{table}[H]
+\centering\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.0cm}}
+\toprule
+Punto & Enunciado / informe anterior & Repositorio del curso y supuesto adoptado & Si la profesora decide otra cosa \\
+\midrule
+Categorías & Rol, Estrategia, Formato, Verificación, Recordatorio. & Rol, Estrategia, Formato, Estilo, Cierre (Cierre funde Verificación y Recordatorio). Se conserva el significado del Word y se usan los nombres operativos. & Solo cambian nombres. \\
+Conteo de consultas & Sin memoria en la fórmula de rondas. & Caché por configuración, instancia, semilla y modelo: lo ya generado no se vuelve a pagar. Adoptamos el conteo con memoria. & Para cobrar repeticiones habría que cambiar \codigo{Consultas}. \\
+Respuestas & Instancias sintéticas; GPU. & Respuestas reales de un modelo (Qwen3-1.7B) en GPU T4 con verificadores. Sin GPU, simulamos; dejamos \codigo{heuristicas\_oraculo.py} para el oráculo real. & Ejecutar la celda en Colab con GPU y reportar esos resultados. \\
+$n_r=n_02^r$ & Desde la ronda en que $n_02^r>n$ se piden más instancias de las que hay. & $t_r=\min(n,n_02^r)$. & --- \\
+Búsqueda local & «$\sum k_i$ evaluaciones por pasada», $O(Ik_{\max}n_0)$. & Evaluaciones de configuraciones de $m$ instancias; con memoria, a lo sumo $S$ nuevas por pasada; $m=n$ como aconseja el cuaderno. & Cambiar \codigo{m\_local} (en la demo, el campo avanzado). \\
+Uniforme: $B=Cm$ & Solo si $C$ divide a $B$ y $B\le Cn$. & $m=\min(n,\lfloor B/C\rfloor)$; con $B<C$ no hay ganador. & --- \\
+Reducción «isomórfica» con $B$ & $B$ cuenta consultas y $k$ subconjuntos; reglas cubiertas no es instancias con todas sus reglas cumplidas; con $d$ fijo la fuerza bruta es polinomial. & El repositorio no trata la reducción. Demostramos versiones generalizadas (sección~\ref{sec:reduccion}). & Pedir qué versión exige. \\
+\bottomrule
+\end{tabularx}
+\caption{Otras diferencias entre el enunciado, el informe anterior y el repositorio del curso, y supuestos
+adoptados. Deben confirmarse con la docente; no modificamos el enunciado en silencio. Si cambia un valor,
+basta editar las constantes de \codigo{src/proyecto\_ada.py} (\codigo{K\_BASE}, \codigo{N\_BASE},
+\codigo{N\_RESERVA}, \codigo{PRESUPUESTOS\_COMPARACION}) y regenerar con \codigo{bash scripts/reproducir.sh}.}
+\label{tab:supuestos}
+\end{table}
+
+% --- secciones/09_reduccion.tex ---
+\section{Reducción desde Cobertura Máxima}\label{sec:reduccion}
+
+Una reducción transforma, en tiempo polinomial, cada entrada de un problema $X$ en una entrada de otro
+problema $Y$ con la misma respuesta. Si $X$ es NP-difícil, entonces $Y$ también lo es.
+
+\paragraph{Por qué el mapeo del enunciado no basta.} (1) Contar reglas cubiertas no es contar instancias
+con todas sus reglas cumplidas: una instancia de dos reglas con una sola cumplida vale cero. (2) Elegir $k$
+subconjuntos libremente no es escoger una opción en cada una de cinco ranuras fijas. (3) $B$ cuenta
+consultas al evaluador y $k$ cuenta subconjuntos elegidos: son recursos distintos. (4) Con $d=5$ fijo y
+opciones listadas, probar todas las combinaciones cuesta $O(n\prod k_i)$, polinomial en el tamaño de la
+entrada (en el caso del curso, 3\,276\,800 comprobaciones): esa versión no es NP-difícil, salvo que P $=$ NP.
+
+\begin{definicion}[Cobertura Máxima, versión de decisión]
+Entrada: un universo $U$ y subconjuntos $S_1,\dots,S_M\subseteq U$, listados explícitamente, y enteros no
+negativos $k$, $q$. Pregunta: ¿existe $T\subseteq\{1,\dots,M\}$ con $|T|\le k$ y $\bigl|\bigcup_{t\in T}S_t\bigr|\ge q$? Es
+NP-completo: con $q=|U|$ es la versión de decisión de Cobertura de Conjuntos~\cite{karp,garey}.
+\end{definicion}
+
+\begin{definicion}[Configuración disyuntiva generalizada, versión de decisión]
+Entrada: un número $d\ge1$ de ranuras, cada una con opciones $\{1,\dots,M\}$; $n\ge1$ instancias, cada una con
+un conjunto $R_j\subseteq\{1,\dots,M\}$; un entero $q\ge0$. La instancia $j$ acierta con la configuración
+$c=(c_1,\dots,c_d)$ si alguna opción elegida está en $R_j$: $x(c,j)=1\iff\exists i: c_i\in R_j$. Pregunta: ¿existe
+$c$ con $\sum_jx(c,j)\ge q$?
+\end{definicion}
+
+\paragraph{Construcción $f$.} Dada $(U,S_1,\dots,S_M,k,q)$: los casos triviales se resuelven antes de
+construir. Si $q=0$, la respuesta es sí; si $q>|U|$, o si $q\ge1$ y $\min(k,M)=0$, es no. En esos casos se produce
+una instancia fija con esa respuesta: una ranura con una opción, una instancia y umbral 1, donde la instancia
+acepta esa opción (sí) o ninguna (no). Si $k>M$, se reemplaza $k$ por $M$ (más conjuntos no agregan opciones
+distintas). Con $1\le k\le M$ y $1\le q\le|U|$: se crean $d=k$ ranuras con opciones $\{1,\dots,M\}$ (la opción $t$
+representa al conjunto $S_t$), una instancia por cada elemento $u\in U$ con $R_u=\{t: u\in S_t\}$, y el mismo
+umbral $q$.
+
+\paragraph{Tamaño polinomial.} La salida tiene $k\le M$ ranuras de $M$ opciones y $|U|$ instancias, cada una
+con una lista de a lo sumo $M$ índices: $O\bigl((k+|U|)M\bigr)$ símbolos de $O(\log(M+1))$ bits, más la
+codificación del umbral; es polinomial en el tamaño de la entrada de Cobertura Máxima. Nunca se enumeran
+las $M^k$ configuraciones. Además, evaluar una configuración cuesta $O(k|U|)$ consultas a una tabla de
+pertenencia, así que una configuración es un certificado verificable en tiempo polinomial: el problema está
+en NP.
+
+\begin{teorema}\label{teo:cobertura}
+$(U,S,k,q)$ es una instancia «sí» de Cobertura Máxima si y solo si $f(U,S,k,q)$ es una instancia «sí» del
+problema disyuntivo generalizado. Por tanto, este problema es NP-completo y su versión de optimización es
+NP-difícil.
+\end{teorema}
+\begin{proof}
+Los casos triviales se cumplen por construcción. En el caso general, para toda configuración $c$ sea
+$\mathrm{set}(c)=\{c_1,\dots,c_k\}$ el conjunto de valores distintos. La instancia $u$ acierta si y solo si
+$\exists i: u\in S_{c_i}$, es decir, si y solo si $u\in\bigcup_{t\in\mathrm{set}(c)}S_t$. Luego
+\[
+\textstyle\sum_u x(c,u)=\bigl|\bigcup_{t\in\mathrm{set}(c)}S_t\bigr|.\qquad(\ast)
+\]
+($\Rightarrow$) Sea $T$ con $|T|\le k$ y $|\bigcup_TS_t|\ge q\ge1$; entonces $T\neq\emptyset$. Escribimos
+$T=\{t_1,\dots,t_r\}$ con $1\le r\le k$ y definimos $c=(t_1,\dots,t_r,t_r,\dots,t_r)$, repitiendo el último hasta completar
+$k$ posiciones. Entonces $\mathrm{set}(c)=T$ y, por $(\ast)$, $c$ tiene al menos $q$ aciertos. ($\Leftarrow$) Sea $c$
+con al menos $q$ aciertos. Tomamos $T=\mathrm{set}(c)$, que tiene a lo sumo $k$ elementos; por $(\ast)$,
+$|\bigcup_TS_t|\ge q$. Como $f$ se calcula en tiempo polinomial, Cobertura Máxima $\le_p$ problema
+disyuntivo generalizado.
+\end{proof}
+
+\paragraph{Hipótesis y alcance.} La construcción es válida porque (i) el número de ranuras $d=k$ es parte
+de la entrada; (ii) las opciones y las reglas se dan explícitamente (reglas de caja blanca); y (iii) la regla de
+cada instancia es disyuntiva: basta una opción elegida que contenga al elemento. El presupuesto $B$ no
+interviene: la reducción mide la dificultad combinatoria de encontrar el óptimo aun conociendo todas las
+reglas, no la de identificarlo con pocas consultas a una caja negra como el oráculo. Por eso la afirmación se
+limita a esa versión generalizada: no se aplica directamente a nuestro simulador, cuyas reglas son
+conjuntivas (acertar exige satisfacer \emph{todas} las restricciones), ni al caso del curso con $d=5$ fijo.
+\codigo{validar.py} comprueba la equivalencia por fuerza bruta en 30 instancias pequeñas y para todo
+umbral $q$.
+
+\paragraph{Complemento: reglas conjuntivas con $d$ variable.} El tipo de regla del propio simulador
+también es NP-difícil cuando $d$ es parte de la entrada, por reducción desde MAX-CUT sin pesos~\cite{garey}:
+dado un grafo simple no dirigido $G=(V,E)$ y un entero $q$, ¿existe un corte con al menos $q$ aristas? Se crean
+$d=|V|$ ranuras binarias y, por cada arista $\{u,v\}$, dos instancias: una exige $c_u=1$ y $c_v=0$, y la otra
+$c_u=0$ y $c_v=1$; las demás ranuras permiten todo. Es exactamente la forma de las instancias del generador
+(ranuras restringidas a una opción). Si la arista está cortada ($c_u\neq c_v$), acierta exactamente una de sus
+dos instancias; si no, ninguna. Así, $\sum_jx(c,j)$ es igual al tamaño del corte definido por $c$ y las dos
+direcciones son inmediatas; los casos triviales ($E=\emptyset$, $q=0$) se resuelven antes. La construcción
+tiene $2|E|$ instancias de $|V|$ conjuntos, es polinomial, y \codigo{validar.py} la verifica en 25 grafos.
+
+\paragraph{Qué queda demostrado exactamente.}
+\begin{enumerate}
+\item La versión \emph{disyuntiva generalizada} con $d$ variable es NP-completa en su forma de decisión y
+NP-difícil en su forma de optimización (teorema~\ref{teo:cobertura}, desde Cobertura Máxima).
+\item La versión \emph{conjuntiva} con $d$ variable, que es el tipo de regla del simulador, es NP-difícil
+(desde MAX-CUT).
+\item Con $d=5$ fijo y reglas explícitas, el problema es polinomial por fuerza bruta ($O(n\prod k_i)$); su
+dificultad práctica es el número de consultas al modelo, no la complejidad combinatoria.
+\item La variante con temperatura queda contemplada como una ranura adicional: no cambia las
+construcciones, que ya admiten cualquier $d$.
+\end{enumerate}
+Ambas reducciones prueban dureza en el peor caso sobre lotes explícitos; no dicen nada de la dificultad
+media de nuestro generador.
+
+% --- secciones/10_temperatura.tex ---
+\section{Variante: temperatura con tres niveles}\label{sec:temperatura}
+\begin{sloppypar}
+
+El oráculo admite la temperatura como decisión adicional con tres niveles (0,0, 0,3 y 0,7):
+\codigo{espacio(TEMPERATURAS)} triplica el espacio. En el oráculo la temperatura no es una regla sino un
+parámetro de muestreo: con 0,0 la decodificación es voraz y con valores mayores depende de la semilla. En el
+simulador la modelamos, como en el informe anterior, como una sexta ranura con su conjunto de niveles
+permitidos por instancia; es una representación didáctica de compatibilidad, no una afirmación sobre cómo
+la temperatura afecta realmente a un modelo de lenguaje.
+
+Por el principio de multiplicación, $C_{\mathrm{temp}}=32\,768\cdot3=98\,304$ (en el ejemplo pequeño,
+$144\cdot3=432$, que es la cifra del enunciado); sin poda, $Q=98\,304\,n$, que con $n=100$ son 9\,830\,400
+consultas. Las fórmulas anteriores se aplican con $d=6$ y $k_6=3$. La cota de revisiones es
+$n(8+64+512+4\,096+32\,768)=37\,448\,n$. La de la búsqueda local, con $S=37$ y $L=10$, es
+$100\cdot\min(98\,304,371)=37\,100$. Las rondas con $B=8C=786\,432$ completan su plan de 743\,424 consultas y
+sobran 43\,008 (tabla~\ref{tab:rondas}). Añadir una ranura con probabilidad de restricción 0,55 multiplica la
+precisión esperada de la mejor configuración por el factor marginal $0{,}45+0{,}55\cdot4/6\approx0{,}817$: baja de
+0,116 a 0,095. Por eso no hay que comparar las calidades de ambos espacios como si fueran la misma función
+de éxito. Los resultados están en la tabla~\ref{tab:temperatura}.
+\end{sloppypar}
+
+% --- secciones/11_experimentos.tex ---
+\section{Experimentos reproducibles}\label{sec:experimentos}
+
+\subsection{Diseño}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+Escenario (\codigo{escenario}) & $k$ & $C$ & $n$ & $B$ heurísticas \\
+\midrule
+\codigo{variar\_n} & $(8,8,8,8,8)$ & 32\,768 & 20, 40, 60, 80, 100 & $8C=262\,144$ \\
+\codigo{variar\_C} & ver tabla~\ref{tab:C} & 2\,048, 4\,096, 8\,192, 16\,384, 32\,768 & 100 & $8C$ \\
+\codigo{temperatura} & $(8,8,8,8,8,3)$ & 98\,304 & 100 & $8C=786\,432$ \\
+\codigo{cuaderno} & $(8,8,8,8,8)$ & 32\,768 & 100 & 10\,000 \\
+\codigo{presupuesto} & $(8,8,8,8,8)$ & 32\,768 & 100 & 10\,000; $2^{15},\dots,2^{19}$ \\
+\bottomrule
+\end{tabular}}
+\caption{Escenarios de la campaña principal (\codigo{resultados/}). La campaña \codigo{resultados/anterior/}
+repite los parámetros del informe anterior solo para el cotejo de la sección~\ref{sec:cotejo}.}
+\label{tab:diseno}
+\end{table}
+
+Usamos las semillas 11, 22, 33, 44 y 55; $n_0=2$, $m=n$ en la búsqueda local, $L=10$ y 87 instancias de
+validación. El barrido principal de $n$ tiene cinco tamaños crecientes, como pide el enunciado. La exhaustiva y
+la poda se ejecutan con límite $Cn$, así que sus consultas no se comparan bajo el mismo $B$ de las heurísticas.
+Al variar $C$ también cambian los tamaños de las ranuras y la dificultad de las reglas generadas.
+
+\paragraph{Medición del tiempo.} Usamos \codigo{time.perf\_counter()}~\cite{perfcounter}, un reloj de pared
+de alta resolución, con ejecución en CPU. Cada búsqueda se ejecuta tres veces sobre la misma entrada (con
+memoria nueva en cada repetición) y se guarda la mediana; las tablas promedian esas medianas sobre las
+cinco semillas, que son cinco entradas distintas. El reloj de búsqueda (\codigo{tiempo\_s}) cubre cada
+búsqueda con sus estructuras y cotas; la generación de instancias (\codigo{tiempo\_generacion\_s}), la
+evaluación de la validación (\codigo{tiempo\_validacion\_s}) y el dibujo de las figuras se miden aparte. El
+tiempo de la exhaustiva incluye construir la tabla que luego sirve de referencia. En la última corrida, la
+campaña principal tardó 147 s de pared: 143,8 s de búsqueda, 0,05 s de generación, 0,01 s de validación y
+2,0 s de dibujo (\codigo{resultados/entorno.json}, campo \codigo{tiempos\_campana\_s}). Entorno: CPython
+3.13.18 en Linux x86\_64 con 4 CPU y Matplotlib 3.10.9. Son mediciones de pared en CPU, sensibles a la carga y
+al intérprete; no son tiempos de GPU ni de un modelo real.
+
+\paragraph{De dónde sale cada número.} Cada fila de \codigo{resultados/experimentos.csv} queda identificada
+por escenario, $k$, $n$, $B$, semilla y método, y guarda límite, consultas, sobrante, revisiones, ramas podadas,
+lecturas de memoria, configuraciones consultadas, máx $m_c$, estado, configuración elegida (índices desde 0),
+aciertos y muestra de selección, las cuatro precisiones, costo de validación, costo de referencia compartida y
+los tres relojes. \codigo{resumen\_promedios.csv} promedia las cinco semillas. Las tablas de resultados y las
+cifras experimentales citadas en el texto se generan con \codigo{tablas\_informe.py} a partir de esos
+archivos (\codigo{informe/fuente/tablas/cifras.tex} anota, junto a cada cifra, el escenario, $k$, $n$, $B$ y el
+método de donde sale); la tabla de diseño y los planes de rondas salen de los parámetros. Fuera de las
+columnas de tiempo, los CSV regenerados coinciden celda por celda con los de la versión anterior (445 y 300
+filas; \codigo{pruebas/comparar\_campanas.py}).
+
+\subsection{\texorpdfstring{Resultados para $C=32\,768$ y $n=100$}{Resultados para C = 32 768 y n = 100}}\label{sec:res-principal}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_principal.tex ---
+% Generado por tablas_informe.py desde resultados/*.csv
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Método & Límite & Consultas & Sobrante & Prec.\ selección & Prec.\ $n$ & Prec.\ validación & Prec.\ esperada & Tiempo (ms) \\
+\midrule
+Sin poda (exhaustiva) & 3\,276\,800 & 3\,276\,800 & 0 & 0{,}1160 & 0{,}1160 & 0{,}069 & 0{,}073 & 654{,}18 \\
+Con poda & 3\,276\,800 & 156\,160 & 3\,120\,640 & 0{,}1160 & 0{,}1160 & 0{,}069 & 0{,}073 & 34{,}36 \\
+Uniforme & 262\,144 & 262\,144 & 0 & 0{,}3750 & 0{,}0780 & 0{,}053 & 0{,}056 & 72{,}72 \\
+Rondas & 262\,144 & 247\,808 & 14\,336 & 0{,}1080 & 0{,}1080 & 0{,}074 & 0{,}069 & 164{,}50 \\
+Local & 262\,144 & 8\,580{,}0 & 253\,564{,}0 & 0{,}1080 & 0{,}1080 & 0{,}078 & 0{,}070 & 2{,}16 \\
+\bottomrule
+\end{tabular}
+}
+\caption{Promedios de cinco semillas, caso del curso con presupuesto amplio para las heurísticas
+($B=8C=262\,144$). La referencia exhaustiva cuesta 3\,276\,800 consultas fuera de $B$, compartidas por todos los
+métodos, y cada ganadora usa 87 consultas de validación.}
+\label{tab:principal}
+\end{table}
+
+La poda alcanzó el mismo óptimo que la exhaustiva en las cinco semillas con el 4,8\,\% de sus consultas
+(\PodaConsultas; en promedio \PodaHojas{} hojas) y \PodaRevisiones{} revisiones de reglas, el 14\,\% de su cota
+468\,000. Las rondas completaron su plan de 247\,808 consultas y la búsqueda local gastó \LocalConsultas; ambas
+eligieron el óptimo sobre $n$ en \RondasOptimos{} de las cinco semillas. El reparto uniforme, con $m=8$, eligió
+mal: precisión de selección \UniformeSeleccion, pero \UniformeBusqueda{} sobre $n$ y \UniformeEsperada{} en
+esperanza.
+
+\paragraph{Sobreajuste del óptimo exacto.} Para $n=100$, la ganadora exacta promedió \ExactaBusqueda{}
+sobre la muestra, pero su precisión esperada es \ExactaEsperada{} y en validación obtuvo \ExactaReserva. En los
+25 lotes del barrido de $n$, el desempate lexicográfico nunca eligió la configuración de todas las opciones
+preferidas, que vale 0,116 en esperanza: esa configuración igualó el máximo empírico en cuatro lotes (semilla
+55, $n=20$ a 80) y quedó por debajo en los otros 21. Con 32\,768 candidatas y precisiones cercanas al 10\,\%,
+varias configuraciones subóptimas aciertan por azar algunas instancias más; la búsqueda entre muchas
+candidatas favorece las fluctuaciones de la muestra. La búsqueda local, con \LocalEsperada{} esperado, queda
+casi al nivel de la exhaustiva. Es la advertencia del repositorio: «decidir cuántas medir es parte del
+problema».
+
+\subsection{\texorpdfstring{Con el tope del cuaderno: $B=10\,000$}{Con el tope del cuaderno: B = 10 000}}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_cuaderno.tex ---
+% Generado por tablas_informe.py desde resultados/*.csv
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Método & Límite & Consultas & Sobrante & Prec.\ selección & Prec.\ $n$ & Prec.\ validación & Prec.\ esperada & Tiempo (ms) \\
+\midrule
+Sin poda (exhaustiva) & 3\,276\,800 & 3\,276\,800 & 0 & 0{,}1160 & 0{,}1160 & 0{,}069 & 0{,}073 & 654{,}18 \\
+\midrule
+Uniforme & 10\,000 & 0 & 10\,000 & --- & --- & --- & --- & 0{,}00 \\
+Aleatoria & 10\,000 & 10\,000 & 0 & 0{,}0780 & 0{,}0780 & 0{,}060 & 0{,}054 & 2{,}03 \\
+Rondas (muestra) & 10\,000 & 7\,744 & 2\,256 & 0{,}0840 & 0{,}0840 & 0{,}055 & 0{,}054 & 5{,}78 \\
+Local & 10\,000 & 7\,680{,}0 & 2\,320{,}0 & 0{,}1060 & 0{,}1060 & 0{,}078 & 0{,}070 & 1{,}93 \\
+\bottomrule
+\end{tabular}
+}
+\caption{Escenario cuaderno: $C=32\,768$, $n=100$, $B=10\,000$. La primera fila es la referencia exhaustiva
+(límite $Cn$) del escenario \codigo{variar\_n} con $n=100$, que usa la misma instancia. El reparto uniforme no
+tiene ganador porque $m=\lfloor10\,000/32\,768\rfloor=0$.}
+\label{tab:cuaderno}
+\end{table}
+
+Con el presupuesto realista del curso, el reparto uniforme y las rondas sobre todo el espacio no pueden ni
+empezar. La búsqueda aleatoria del cuaderno gastó las 10\,000 consultas en 100 configuraciones y obtuvo
+0,078 sobre $n$. Las rondas sobre una muestra de 1\,024 candidatas gastaron 7\,744 y obtuvieron 0,084. La
+búsqueda local gastó en promedio 7\,680, obtuvo 0,106 sobre $n$ y 0,070 en esperanza, y en una semilla (33)
+se detuvo por presupuesto. Es decir, con menos del 0,3\,\% de las consultas de la exhaustiva alcanzó casi su
+misma precisión esperada. En nuestro simulador las ranuras actúan de forma casi independiente en
+esperanza, lo que favorece a la búsqueda por coordenadas; con el oráculo real, donde las ranuras
+interactúan, la ventaja puede ser menor.
+
+\subsection{\texorpdfstring{Crecimiento al variar $n$ y contraste con la teoría}{Crecimiento al variar n y contraste con la teoría}}\label{sec:var-n}
+
+\begin{table}[H]
+\centering\small
+% --- fuente/tablas/tabla_n.tex ---
+% Generado por tablas_informe.py desde resultados/*.csv
+\begin{tabular}{rrrrrrr}
+\toprule
+$n$ & $Cn$ & Sin poda (ms) & $\frac{\text{tiempo}}{Cn}$ (ns) & Poda: consultas & Poda: revisiones & Poda (ms) \\
+\midrule
+20 & 655\,360 & 158{,}5 & 242 & 16\,736 & 7\,065{,}6 & 4{,}84 \\
+40 & 1\,310\,720 & 269{,}2 & 205 & 45\,888 & 16\,468{,}8 & 11{,}68 \\
+60 & 1\,966\,080 & 397{,}6 & 202 & 158\,112 & 30\,220{,}8 & 34{,}10 \\
+80 & 2\,621\,440 & 507{,}8 & 194 & 318\,080 & 45\,795{,}2 & 66{,}20 \\
+100 & 3\,276\,800 & 654{,}2 & 200 & 156\,160 & 67\,230{,}4 & 34{,}36 \\
+\bottomrule
+\end{tabular}
+
+\caption{$C=32\,768$; heurísticas con $B=8C$. La columna tiempo/$(Cn)$ es el tiempo medido por pareja, en
+nanosegundos.}
+\label{tab:n}
+\end{table}
+
+\paragraph{Predicción y medición.} La deducción de la sección~\ref{sec:eficiencia-exacta} predice para la
+exhaustiva $C(\alpha+n\beta)\le T\le C(\alpha+n(\beta+\gamma d))$: una recta en $n$ con ordenada positiva (el costo
+$\alpha$ por hoja) y pendiente proporcional a $C$. El ajuste por mínimos cuadrados de
+$T(n)=C(\alpha+\beta n)$ a los cinco puntos da $\alpha\approx\AjusteAlfa$\,ns por hoja y
+$\beta\approx\AjusteBeta$\,ns por pareja, con $R^2=\AjusteRdos$. Por eso el tiempo por pareja baja de
+\NsParMax{} a \NsParMin\,ns al crecer $n$ (el costo por hoja se reparte entre más parejas) y la razón
+$t_{100}/t_{20}=\RazonTiempoExacta$ queda algo por debajo de la razón de conteos $Cn$, que es
+\RazonConteoExacta: el término dominante es lineal en $n$, como predice $\Theta(Cn)$, aunque una medición
+finita no demuestra por sí sola un comportamiento asintótico. La tabla~\ref{tab:teoria-n} hace el mismo
+contraste para cada método con el conteo que gobierna su tiempo.
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{\begin{minipage}{1.18\linewidth}\centering% --- fuente/tablas/tabla_teoria_n.tex ---
+% Generado por tablas_informe.py desde resultados/*.csv
+\begin{tabular}{lrrrrrr}
+\toprule
+Método & $n$ & Consultas & $A$ & Media (ms) & ns/unidad & Rango (ms) \\
+\midrule
+Exhaustiva & 20 & 655\,360 & --- & 158{,}54 & 241{,}9 & 147{,}61--172{,}40 \\
+Exhaustiva & 40 & 1\,310\,720 & --- & 269{,}17 & 205{,}4 & 260{,}90--273{,}17 \\
+Exhaustiva & 60 & 1\,966\,080 & --- & 397{,}62 & 202{,}2 & 392{,}18--407{,}06 \\
+Exhaustiva & 80 & 2\,621\,440 & --- & 507{,}80 & 193{,}7 & 495{,}82--516{,}59 \\
+Exhaustiva & 100 & 3\,276\,800 & --- & 654{,}18 & 199{,}6 & 622{,}95--712{,}98 \\
+Con poda & 20 & 16\,736 & 7\,065{,}6 & 4{,}84 & 203{,}5 & --- \\
+Con poda & 40 & 45\,888 & 16\,468{,}8 & 11{,}68 & 187{,}2 & --- \\
+Con poda & 60 & 158\,112 & 30\,220{,}8 & 34{,}10 & 181{,}1 & --- \\
+Con poda & 80 & 318\,080 & 45\,795{,}2 & 66{,}20 & 181{,}9 & --- \\
+Con poda & 100 & 156\,160 & 67\,230{,}4 & 34{,}36 & 153{,}8 & --- \\
+Uniforme & 20 & 262\,144 & --- & 76{,}16 & 290{,}5 & --- \\
+Uniforme & 40 & 262\,144 & --- & 73{,}24 & 279{,}4 & --- \\
+Uniforme & 60 & 262\,144 & --- & 74{,}58 & 284{,}5 & --- \\
+Uniforme & 80 & 262\,144 & --- & 73{,}72 & 281{,}2 & --- \\
+Uniforme & 100 & 262\,144 & --- & 72{,}72 & 277{,}4 & --- \\
+Rondas & 20 & 172\,032 & --- & 123{,}97 & 720{,}6 & --- \\
+Rondas & 40 & 204\,800 & --- & 137{,}33 & 670{,}5 & --- \\
+Rondas & 60 & 225\,280 & --- & 163{,}44 & 725{,}5 & --- \\
+Rondas & 80 & 237\,568 & --- & 156{,}89 & 660{,}4 & --- \\
+Rondas & 100 & 247\,808 & --- & 164{,}50 & 663{,}8 & --- \\
+Local & 20 & 1\,140 & --- & 0{,}38 & 332{,}3 & --- \\
+Local & 40 & 2\,392 & --- & 0{,}63 & 263{,}5 & --- \\
+Local & 60 & 3\,756 & --- & 0{,}98 & 261{,}5 & --- \\
+Local & 80 & 5\,456 & --- & 1{,}39 & 255{,}2 & --- \\
+Local & 100 & 8\,580 & --- & 2{,}16 & 251{,}2 & --- \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{tabular}{lrr}
+\toprule
+Método & $t_{100}/t_{20}$ & Unidades$_{100}$/unidades$_{20}$ \\
+\midrule
+Exhaustiva & 4{,}13 & 5{,}00 \\
+Con poda & 7{,}10 & 9{,}39 \\
+Uniforme & 0{,}95 & 1{,}00 \\
+Rondas & 1{,}33 & 1{,}44 \\
+Local & 5{,}69 & 7{,}53 \\
+\bottomrule
+\end{tabular}
+\par\smallskip {\small Las unidades son $Cn$ (exhaustiva), $Hn+A$ (poda, una unidad por consulta o revisión), $Cm$ (uniforme), $Q$ del plan (rondas) y $Q$ medido (local). El rango recoge el mínimo y el máximo de las medianas por semilla.}
+\end{minipage}}
+\caption{Tiempo frente a $n$ y conteo teórico de cada método ($C=32\,768$, $B=8C$). La columna ns/unidad es el
+tiempo medio dividido entre el conteo; si se mantiene aproximadamente constante, el tiempo crece como el
+conteo deducido. El rango de la exhaustiva muestra la dispersión entre semillas (mínimo y máximo de las
+medianas).}
+\label{tab:teoria-n}
+\end{table}
+
+\paragraph{Lectura por método.} Sin poda, el conteo es exactamente $32\,768\,n$. Las consultas de la poda
+dependen de los datos: crecieron hasta $n=80$ y bajaron con $n=100$, cuando el primer buen resultado permitió
+podar más; su tiempo por unidad (consulta o revisión) se mantiene en el mismo orden que el de la exhaustiva.
+Las heurísticas no crecen en proporción a $Cn$. El reparto uniforme usa siempre $m=8$, de modo que su
+conteo $Cm$ y su tiempo no cambian con $n$ (razón de tiempos \RazonTiempoUniforme). Las rondas cambian su
+gasto hasta que las limitan $n$ o $B$ (razón de conteos \RazonConteoRondas, de tiempos \RazonTiempoRondas).
+El gasto de la búsqueda local crece tanto por el costo $n$ de cada configuración ($m=n$) como por el número de
+configuraciones visitadas, que en promedio fue 57; 59,8; 62,6; 68,2 y 85,8; para $L$ y aridades fijas su cota es
+lineal en $n$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig1_tiempo_vs_n.png}
+\caption{Tiempo medio de búsqueda frente a $n$. Eje $x$: instancias de búsqueda. Eje $y$: segundos (mediana de
+3, promedio de 5 semillas), escala logarítmica. Fijo: $C=32\,768$; las heurísticas usan $B=8C$ y los exactos el
+límite $Cn$. La línea discontinua es el ajuste $a\cdot Cn$ por mínimos cuadrados a la exhaustiva: los puntos
+quedan cerca de ella, lo que es compatible con crecimiento lineal en este rango.}
+\label{fig:tiempo-n}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig2_consultas_vs_n.png}
+\caption{Consultas nuevas medias frente a $n$ (escala logarítmica). Fijo: $C=32\,768$. Exhaustiva y poda usan
+el límite $Cn$; las heurísticas, $B=262\,144$ (línea punteada). La exhaustiva sigue exactamente $32\,768\,n$.}
+\label{fig:consultas-n}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig3_precision_vs_n.png}
+\caption{Precisión media sobre las $n$ instancias de la configuración elegida. Fijo: $C=32\,768$; heurísticas
+con $B=8C$. Exhaustiva y poda coinciden (curva gruesa). El eje vertical se ajusta a los datos y siempre
+incluye el cero. Con $n$ pequeño la precisión sobre $n$ es más optimista porque es más fácil acertar por azar
+todas las instancias de una muestra corta.}
+\label{fig:precision-n}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig4_revisiones_vs_n.png}
+\caption{Revisiones de reglas de la poda frente a $n$ (escala logarítmica). Fijo: $C=32\,768$. La línea
+discontinua es la cota $n\sum_{\ell<d}P_\ell=4\,680\,n$; las revisiones medidas quedan entre el 7,5 y el 14,4\,\% de
+ella.}
+\label{fig:revisiones-n}
+\end{figure}
+
+\subsection{\texorpdfstring{Efecto de $C$}{Efecto de C}}
+
+\begin{table}[H]
+\centering\small
+% --- fuente/tablas/tabla_C.tex ---
+% Generado por tablas_informe.py desde resultados/*.csv
+\begin{tabular}{rlrrrrr}
+\toprule
+$C$ & $k$ & $Cn$ & Sin poda (ms) & $\frac{\text{tiempo}}{Cn}$ (ns) & Poda: consultas & Rondas: brecha \\
+\midrule
+2\,048 & $(4,4,4,4,8)$ & 204\,800 & 41{,}4 & 202 & 27\,200 & 0{,}010 \\
+4\,096 & $(4,4,4,8,8)$ & 409\,600 & 86{,}3 & 211 & 46\,400 & 0{,}008 \\
+8\,192 & $(4,4,8,8,8)$ & 819\,200 & 169{,}4 & 207 & 82\,240 & 0{,}006 \\
+16\,384 & $(4,8,8,8,8)$ & 1\,638\,400 & 334{,}7 & 204 & 137\,600 & 0{,}008 \\
+32\,768 & $(8,8,8,8,8)$ & 3\,276\,800 & 653{,}5 & 199 & 156\,160 & 0{,}008 \\
+\bottomrule
+\end{tabular}
+
+\caption{$n=100$, $B=8C$. La referencia consume exactamente $Cn$ consultas. La brecha es la diferencia media
+de precisión sobre $n$ entre el óptimo y la configuración elegida por rondas.}
+\label{tab:C}
+\end{table}
+
+Con $n$ fijo, el tiempo por pareja de la exhaustiva se mantiene casi constante al multiplicar $C$ por 16
+(tabla~\ref{tab:C}): el tiempo crece en proporción a $C$, como predice $\Theta(Cn)$. Las dos mediciones del
+punto $C=32\,768$, $n=100$ (tablas~\ref{tab:n} y~\ref{tab:C}) son corridas independientes de la misma entrada;
+su diferencia es la variación del reloj de pared.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig5_tiempo_vs_C.png}
+\caption{Tiempo medio frente a $C$ en escala log-log. Fijo: $n=100$; $B=8C$ para las heurísticas. En log-log,
+una recta de pendiente 1 indica crecimiento lineal. Los puntos de la exhaustiva quedan cerca del ajuste
+$a\cdot Cn$, lo que es compatible con $\Theta(Cn)$ en este rango.}
+\label{fig:tiempo-C}
+\end{figure}
+
+\subsection{Variante con temperatura}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_temperatura.tex ---
+% Generado por tablas_informe.py desde resultados/*.csv
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Método & Límite & Consultas & Sobrante & Prec.\ selección & Prec.\ $n$ & Prec.\ validación & Prec.\ esperada & Tiempo (ms) \\
+\midrule
+Sin poda (exhaustiva) & 9\,830\,400 & 9\,830\,400 & 0 & 0{,}0960 & 0{,}0960 & 0{,}057 & 0{,}050 & 1\,987{,}84 \\
+Con poda & 9\,830\,400 & 18\,120 & 9\,812\,280 & 0{,}0960 & 0{,}0960 & 0{,}057 & 0{,}050 & 9{,}75 \\
+Uniforme & 786\,432 & 786\,432 & 0 & 0{,}3500 & 0{,}0600 & 0{,}037 & 0{,}033 & 230{,}75 \\
+Rondas & 786\,432 & 743\,424 & 43\,008 & 0{,}0940 & 0{,}0940 & 0{,}062 & 0{,}053 & 552{,}32 \\
+Local & 786\,432 & 7\,520{,}0 & 778\,912{,}0 & 0{,}0780 & 0{,}0780 & 0{,}039 & 0{,}035 & 1{,}94 \\
+\bottomrule
+\end{tabular}
+}
+\caption{Variante con temperatura: $C=98\,304$, $n=100$, heurísticas con $B=8C=786\,432$.}
+\label{tab:temperatura}
+\end{table}
+
+La poda resultó aquí muy eficaz: 18\,120 consultas frente a 9\,830\,400, porque el primer buen resultado permite
+descartar casi todos los subárboles. Las rondas obtuvieron el óptimo sobre $n$ en cuatro de cinco semillas; la
+búsqueda local, en una.
+
+\subsection{Mismo presupuesto para todos los métodos}\label{sec:mismoB}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_presupuesto.tex ---
+% Generado por tablas_informe.py desde resultados/*.csv
+\begin{tabular}{r|rr|rr|rrr|r|rr}
+\toprule
+ & \multicolumn{2}{c|}{Uniforme} & \multicolumn{2}{c|}{Rondas} & \multicolumn{3}{c|}{Rondas (muestra)} & Aleatoria & \multicolumn{2}{c}{Local} \\
+$B$ & $m$ & prec.\ $n$ & gasto & prec.\ $n$ & $a_0$ & gasto & prec.\ $n$ & prec.\ $n$ & gasto & prec.\ $n$ \\
+\midrule
+10\,000 & 0 & --- & 0 & --- & 1\,024 & 7\,744 & 0{,}0840 & 0{,}0780 & 7\,680{,}0 & 0{,}1060 \\
+32\,768 & 1 & 0{,}0580 & 0 & --- & 4\,096 & 30\,976 & 0{,}0920 & 0{,}0880 & 8\,580{,}0 & 0{,}1080 \\
+65\,536 & 2 & 0{,}0640 & 65\,536 & 0{,}0640 & 8\,192 & 61\,952 & 0{,}0980 & 0{,}0880 & 8\,580{,}0 & 0{,}1080 \\
+131\,072 & 4 & 0{,}0680 & 131\,072 & 0{,}0780 & 16\,384 & 123\,904 & 0{,}1040 & 0{,}1000 & 8\,580{,}0 & 0{,}1080 \\
+262\,144 & 8 & 0{,}0780 & 247\,808 & 0{,}1080 & 32\,768 & 247\,808 & 0{,}1080 & 0{,}1080 & 8\,580{,}0 & 0{,}1080 \\
+524\,288 & 16 & 0{,}0780 & 247\,808 & 0{,}1080 & 32\,768 & 247\,808 & 0{,}1080 & 0{,}1080 & 8\,580{,}0 & 0{,}1080 \\
+\bottomrule
+\end{tabular}
+}
+\caption{$C=32\,768$, $n=100$, mismas instancias y semillas para todos los métodos. Precisión media sobre $n$
+(el óptimo es 0,116). «---»: sin ganador. La calidad frente al óptimo de estas mismas corridas está en la
+tabla~\ref{tab:calidad-B}.}
+\label{tab:presupuesto}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig6_presupuesto.png}
+\caption{Precisión sobre $n$ con el mismo presupuesto. Eje $x$: $B$ en escala $\log_2$, desde el tope del
+cuaderno (10\,000) hasta $2^{19}$. Fijo: $C=32\,768$, $n=100$, semillas 11 a 55. La leyenda indica para qué $B$
+quedan sin ganador el reparto uniforme ($B<C$) y las rondas sobre todo el espacio ($B<Cn_0=65\,536$).}
+\label{fig:presupuesto}
+\end{figure}
+
+Lectura de la tabla~\ref{tab:presupuesto} y de la figura~\ref{fig:presupuesto}, válida para este simulador y
+estas semillas:
+\begin{itemize}
+\item El reparto uniforme nunca supera a los demás. Con $B=65\,536$ empata con las rondas, porque la única
+ronda que estas pagan es un reparto uniforme con $m=2$.
+\item Las rondas (reparto adaptativo) aprovechan mejor el mismo presupuesto a medida que crece, y desde
+$B=8C$ completan su plan y dejan el sobrante sin usar. Con $B=8C$, el reparto adaptativo alcanza 0,108 sobre $n$
+frente a 0,078 del uniforme: con el mismo $B$, gastar más en las candidatas prometedoras rinde más que repartir
+por igual. Es la evidencia cuantitativa que pide el enunciado sobre cuál esquema aprovecha mejor un mismo $B$.
+\item Las rondas sobre una muestra funcionan desde $B=10\,000$ y mejoran con $a_0$.
+\item La búsqueda local alcanza casi el óptimo con menos de 9\,000 consultas en promedio en todos los
+presupuestos. Con $B=10\,000$, cuatro búsquedas convergieron y una (semilla 33) agotó el saldo; con
+presupuesto amplio esa semilla llega a 14\,500.
+\end{itemize}
+
+\subsection{Empates, dispersión y condiciones que favorecen a cada método}
+
+\paragraph{Empates.} El criterio todo-o-nada produce muchos empates, sobre todo con muestras cortas: en la
+primera ronda con $t_0=2$ casi todas las candidatas aciertan 0, 1 o 2, y el desempate lexicográfico decide
+cuáles sobreviven. Por eso las rondas eligen siempre la configuración de menor índice entre las empatadas, y
+la exhaustiva y la poda coinciden también en el desempate (proposición~\ref{prop:poda}).
+
+\paragraph{Dispersión.} Entre semillas, el tiempo de la exhaustiva varía poco (rango de la
+tabla~\ref{tab:teoria-n}); las consultas de la poda y de la búsqueda local, en cambio, dependen de los datos:
+la local gasta entre 6\,400 y 14\,500 consultas con presupuesto amplio según cuántas pasadas necesite (2 a 5).
+Las precisiones medias se basan en cinco semillas, así que una diferencia de 0,01 sobre $n=100$ equivale a una
+instancia y no debe leerse como una ventaja general.
+
+\paragraph{Condiciones que favorecen a cada método.} La exhaustiva es preferible cuando $Cn$ cabe en el
+presupuesto y se necesita certificar el óptimo del lote. La poda, cuando las reglas son visibles y una buena
+hoja aparece pronto (caso favorable de la tabla~\ref{tab:casos-poda}); empeora si muchas instancias permiten
+todo en las primeras ranuras. Las rondas, cuando $B\ge Cn_0$ y las diferencias entre candidatas se ven con
+pocas instancias; pierden cuando la mejor configuración parece mala en la primera muestra
+(tabla~\ref{tab:traza-rondas}). La búsqueda local, cuando el presupuesto es pequeño y las ranuras actúan de
+forma casi independiente, como en este simulador; falla cuando la mejora exige cambiar dos ranuras a la vez
+(contraejemplo de la sección~\ref{sec:local}). El reparto uniforme solo conviene cuando $m$ es grande,
+porque su cota aditiva $(n-m)/n$ solo se vuelve útil cuando $m$ se acerca a $n$.
+
+\subsection{Cotejo con el informe anterior}\label{sec:cotejo}
+
+\begin{table}[H]
+\centering\small
+% --- fuente/tablas/tabla_cotejo.tex ---
+% Generado por tablas_informe.py desde resultados/*.csv
+\begin{tabular}{llrr}
+\toprule
+Grupo de cifras del PDF anterior & Tipo & Cifras & Coinciden \\
+\midrule
+\S11.2 & conteo fijado por los parámetros & 3 & 3 \\
+\S11.2 & depende de los datos & 13 & 13 \\
+\S11.2 & tiempo de pared & 5 & no aplica \\
+\S11.3 & conteo fijado por los parámetros & 5 & 5 \\
+\S11.3 & depende de los datos & 10 & 10 \\
+\S11.3 & tiempo de pared & 10 & no aplica \\
+\S11.4 & conteo fijado por los parámetros & 11 & 11 \\
+\S11.4 & depende de los datos & 14 & 14 \\
+\S11.4 & tiempo de pared & 5 & no aplica \\
+\bottomrule
+\end{tabular}
+
+\caption{Cifras publicadas en el informe anterior comparadas con la campaña \codigo{resultados/anterior/}, que
+usa sus parámetros. Los valores $C=144$, $n=150$ y $B=1\,152$ identifican su punto base; cada fila de
+\codigo{resultados/anterior/cotejo\_pdf.csv} identifica su propio escenario.}
+\label{tab:cotejo}
+\end{table}
+
+La campaña de cotejo mantiene $C=144$ con $n\in\{25,50,100,150,300\}$; $n=150$ con $C\in\{32,72,144,324,1\,024\}$; la
+temperatura ($144\cdot3=432$, con $432\cdot150=64\,800$ consultas exhaustivas) y el escenario $(4,4,4,6,10)$
+($3\,840\cdot150=576\,000$); su exhaustiva base costó $144\cdot150=21\,600$. Los 56 valores no temporales
+seleccionados coinciden al redondeo publicado: consultas, revisiones de la poda, precisiones sobre $n$ y de
+reserva, la brecha de $C=72$, la variante de temperatura y el escenario de 3\,840. Esto indica que la
+reconstrucción se comporta como el código original en los casos reportados, aunque no prueba que sea
+idéntica. Los 20 tiempos no se comparan porque dependen de la máquina.
+
+% --- secciones/12_ejecucion.tex ---
+\section{Cómo ejecutar y verificar}\label{sec:ejecucion}
+
+\subsection{Desde un clon limpio}
+\begin{sloppypar}
+
+Todas las órdenes se ejecutan desde la raíz del repositorio. Se necesitan Python 3.13 (las pruebas usan
+solo la biblioteca estándar), las dependencias de \codigo{requirements.txt} (Matplotlib para las figuras;
+nbclient, nbformat e ipykernel para ejecutar el cuaderno en las pruebas) y, para compilar el PDF, TeX Live con
+\codigo{latexmk}, \codigo{texlive-latex-extra}, \codigo{texlive-lang-spanish} y \codigo{texlive-science}.
+
+\begin{enumerate}
+\item \codigo{git clone https://github.com/jucastellanosv-stack/proyecto-oraculo-ada.git} y
+\codigo{cd proyecto-oraculo-ada}.
+\item \codigo{python3 -m pip install -r requirements.txt}.
+\item \codigo{bash scripts/reproducir.sh --sin-experimentos}: ejecuta las pruebas, regenera las tablas desde los
+CSV incluidos, compila este informe, verifica el cuaderno y lo ejecuta en un kernel nuevo. Es la forma de
+compilar con los resultados incluidos. Sin el argumento, repite además las dos campañas (unos 2,5 minutos de
+CPU) y sobrescribe \codigo{resultados/}.
+\end{enumerate}
+
+Cada paso también puede ejecutarse por separado:
+
+\begin{enumerate}[resume]
+\item \codigo{python3 -B pruebas/validar.py}: \NumComprobaciones{} comprobaciones (empates, presupuesto
+insuficiente en cada método, primera muestra impagable, muestras de distinto tamaño, candidatas impares,
+reutilización, registro $m_c$, coincidencia de óptimos, cotas, tablas de rondas, cifras del repositorio,
+reducciones y ejes de las figuras). Debe terminar con «\NumComprobaciones/\NumComprobaciones».
+\item \codigo{python3 -B pruebas/probar\_heuristicas\_oraculo.py}: comprueba la celda del oráculo real contra
+un oráculo simulado de la misma interfaz.
+\item \codigo{python3 -B src/proyecto\_ada.py resultados} y \codigo{python3 -B src/proyecto\_ada.py
+resultados/anterior anterior}: corren la campaña principal y la de cotejo y escriben
+\codigo{experimentos.csv}, \codigo{resumen\_promedios.csv}, \codigo{entorno.json} y las seis figuras.
+\codigo{python3 -B src/proyecto\_ada.py resultados --solo-figuras} vuelve a dibujar sin repetir la campaña.
+\item \codigo{python3 -B pruebas/comparar\_campanas.py ANTES resultados}: compara dos juegos de CSV sin las
+columnas de tiempo.
+\item \codigo{python3 -B src/tablas\_informe.py resultados informe/fuente/tablas}: regenera las tablas, las
+cifras citadas (\codigo{cifras.tex}) y el cotejo.
+\item \codigo{python3 -B src/armar\_informe.py}: copia las figuras a \codigo{informe/figuras/}, comprueba que
+existan todos los archivos citados, escribe \codigo{informe/informe\_autonomo.tex} (un solo archivo con
+secciones, tablas y cifras insertadas) y compila \codigo{informe/informe-algoritmos.pdf}. Con
+\codigo{--sin-compilar} solo prepara los archivos.
+\item \codigo{python3 -B scripts/generar\_cuaderno.py --verificar} y \codigo{python3 -B
+pruebas/probar\_cuaderno.py}: comprueban que el código integrado en el cuaderno sea idéntico al del
+repositorio y ejecutan sus celdas en un kernel nuevo.
+\end{enumerate}
+
+\paragraph{Overleaf.} Subir la carpeta \codigo{informe/} comprimida (con \codigo{informe.tex},
+\codigo{secciones/}, \codigo{fuente/tablas/} y \codigo{figuras/}) mediante \emph{Nuevo proyecto $\to$ Subir
+proyecto}, o subir solo \codigo{informe\_autonomo.tex} y las seis figuras \codigo{fig*.png} a la misma carpeta.
+Compilar con pdf\LaTeX.
+\end{sloppypar}
+
+\subsection{Demostración en Google Colab}
+
+El cuaderno \codigo{notebooks/Proyecto\_ADA\_Colab.ipynb} es autónomo: trae el código integrado y funciona en
+CPU, sin rutas locales ni GPU. El flujo tiene dos pasos. \emph{Paso 1}: ejecutar una vez la celda «Preparar el
+entorno». \emph{Paso 2}: cambiar los campos del formulario «Demostración en vivo» y ejecutar esa misma celda.
+El formulario tiene $B$, $n$ y la semilla; un deslizador de 1 a 8 opciones por categoría (Rol, Estrategia,
+Formato, Estilo, Cierre), con $|C|$ calculado automáticamente; una casilla por método; y los ajustes
+avanzados $n_0$, $m$ y $L$. Debajo aparecen los parámetros efectivos, la tabla (ganadora, estado, consultas,
+saldo, precisión de selección, de búsqueda y de validación, tiempo), dos gráficas, el costo de la referencia
+fuera de $B$ y enlaces para descargar la tabla en CSV y las gráficas en PNG. Al cambiar $B$ cada heurística se
+ejecuta con el nuevo presupuesto y la referencia exhaustiva se reutiliza; al cambiar la instancia ($k$, $n$ o
+semilla) la referencia se recalcula. Cada ejecución borra la salida anterior y una entrada inválida muestra
+solo el mensaje de error. La celda «Caso pequeño de la sección 2.1» permite editar las reglas de la
+tabla~\ref{tab:ejemplo}. La campaña larga es una acción aparte (casilla \codigo{ejecutar\_campanas}) que no
+depende de widgets y ofrece el resultado comprimido para descargar.
+
+\paragraph{Oráculo real.} En el cuaderno del curso (\codigo{proyecto\_oraculo.ipynb}), con GPU T4, ejecutar
+las celdas 1 a 3 y pegar en la celda 4 el contenido de \codigo{src/heuristicas\_oraculo.py}, fijando antes
+\codigo{METODO} en \codigo{"local"} o \codigo{"rondas"} (un método por ejecución). La celda llama a
+\codigo{oraculo.evaluar} con diccionarios de índices en el orden de \codigo{RANURAS}, temperatura 0,0, semilla 1
+y las instancias de búsqueda; cuenta las parejas distintas de esa búsqueda (la caché persistente puede tener
+más) y deja definidas \codigo{mejor} e \codigo{INSTANCIAS}, como piden las celdas siguientes. Si $B$ no alcanza
+ni para la primera muestra, se detiene con un mensaje. La celda de validación del cuaderno usa por omisión
+$n=30$ de las 87 instancias; para comparar con este informe, usar todas. Lo probamos con un oráculo simulado
+de la misma interfaz; no verificamos la generación, la persistencia ni la exportación reales por falta de GPU.
+
+\subsection{Rúbrica y evidencia}
+
+El enunciado pide al menos tres de las cuatro técnicas; el proyecto cubre las cuatro: exacto con poda
+(sección~\ref{sec:exacta}), rondas (sección~\ref{sec:rondas}), búsqueda local (sección~\ref{sec:local}) y reparto
+uniforme frente a adaptativo (secciones~\ref{sec:reparto} y~\ref{sec:mismoB}).
+
+\begin{table}[H]
+\centering\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.1cm}c>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.2cm}}
+\toprule
+Componente & Peso & Dónde se verifica en el informe & Archivos y pruebas \\
+\midrule
+Formalización ($n$, entrada, salida, objetivo) & 10\,\% & Sección~\ref{sec:formalizacion} (tamaño de entrada $C$ y $n$, contrato, cuatro precisiones, cuatro unidades de costo); tabla~\ref{tab:parametros}. & \codigo{validar.py} pruebas 1, 4 y primera muestra; caso pequeño del cuaderno. \\
+Deducción formal de la eficiencia del exacto & 15\,\% & Sección~\ref{sec:eficiencia-exacta}: $Q=\sum_c\sum_j1=Cn$, cotas de tiempo $\Theta(Cn)$, $Q=Hn\le Cn$, $A\le n\sum P_\ell$, casos favorable y sin poda; corrección de la poda (lema~\ref{lem:incompatible}, proposiciones~\ref{prop:cota} y~\ref{prop:poda}, invariante~\ref{inv:recorrido}). & \codigo{validar.py} pruebas 3, 11, 12, 13; tabla~\ref{tab:casos-poda}. \\
+Heurística o aproximación: diseño, eficiencia y cota & 15\,\% & Secciones~\ref{sec:rondas} ($Q=\sum a_r(t_r-t_{r-1})$, $\Theta(Cn_0\log C)$), \ref{sec:local} ($Q\le\min(B,m\min(C,1+LS))$, óptimo local) y \ref{sec:reparto} ($Q=Cm$, cota aditiva de la proposición~\ref{prop:aditiva}, calidad frente al óptimo); NP-dureza en la sección~\ref{sec:reduccion}. & \codigo{validar.py} pruebas 5--10, 14, 16, 16d; tablas~\ref{tab:calidad} y~\ref{tab:calidad-B}. \\
+Validación experimental & 15\,\% & Sección~\ref{sec:experimentos}: cinco $n$ crecientes, mediana de tres cronometrajes, relojes separados, ajuste $C(\alpha+\beta n)$, tabla~\ref{tab:teoria-n}, figuras~\ref{fig:tiempo-n}--\ref{fig:presupuesto}. & \codigo{resultados/*.csv}, \codigo{comparar\_campanas.py}, \codigo{tablas\_informe.py}. \\
+Sustentación & 45\,\% & Anexo~\ref{sec:sustentacion}: ruta de 15--20 minutos y preguntas individuales; demo en vivo de la sección~\ref{sec:ejecucion}. & Cuaderno \codigo{Proyecto\_ADA\_Colab.ipynb} y \codigo{probar\_cuaderno.py}. \\
+\bottomrule
+\end{tabularx}
+\caption{Correspondencia entre la rúbrica del enunciado y la evidencia.}
+\label{tab:rubrica}
+\end{table}
+
+% --- secciones/13_conclusiones.tex ---
+\section{Discusión y conclusiones}
+
+La búsqueda exhaustiva es la referencia exacta para un conjunto finito de instancias cuando puede
+financiarse: cuesta exactamente $Cn$ consultas, 3\,276\,800 en el caso del curso, y su tiempo medido creció de
+forma aproximadamente proporcional a $Cn$ al variar tanto $n$ como $C$, con un pequeño costo fijo por hoja
+que explica por qué el tiempo por pareja baja levemente al crecer $n$. Con un modelo real esa cifra es
+inviable, y por eso el problema es de presupuesto. La poda preservó el óptimo y el desempate en todas las
+ejecuciones y redujo mucho las consultas, pero aprovechó reglas visibles que el oráculo no ofrece; además,
+existe un peor caso que alcanza $Cn$ consultas y $n\sum P_\ell$ revisiones.
+
+Con el tope del cuaderno (10\,000 consultas), el reparto uniforme y las rondas sobre todo el espacio no son
+aplicables. La búsqueda local fue la más eficaz: alcanzó casi la misma precisión esperada que el óptimo exacto
+con menos del 0,3\,\% de sus consultas. Las rondas sobre una muestra y la búsqueda aleatoria quedaron por
+debajo. Con presupuestos amplios, las rondas (reparto adaptativo) aprovecharon el mismo $B$ mejor que el
+reparto uniforme. La traza de la sección~\ref{sec:rondas}, el contraejemplo de la sección~\ref{sec:local} y las
+brechas de las tablas~\ref{tab:calidad} y~\ref{tab:C} muestran que las heurísticas no siempre alcanzan el
+óptimo; para el reparto uniforme demostramos al menos una cota aditiva, $(n-m)/n$, que es exacta en el peor
+caso pero holgada en los datos.
+
+El hallazgo más importante para el uso real es el sobreajuste: con 32\,768 candidatas, 100 instancias y
+precisiones cercanas al 10\,\%, el óptimo exacto sobre $n$ casi nunca coincide con la mejor configuración en
+esperanza (la iguala en 4 de 25 lotes y el desempate no la elige). La validación separada es indispensable
+para no confundir suerte con calidad. Los resultados de precisión dependen del simulador, de la muestra inicial
+y del presupuesto: no prueban una superioridad universal ni una precisión futura determinada, y deben
+repetirse con el oráculo real en GPU, que no hemos ejecutado.
+
+La dificultad NP no se puede concluir del mapeo original sin aclarar el modelo y la codificación.
+Demostramos la reducción para una versión generalizada con reglas disyuntivas y, como complemento, que las
+reglas conjuntivas son NP-difíciles cuando $d$ es parte de la entrada; con $d=5$ fijo el problema es polinomial
+por fuerza bruta. Antes de entregar, el grupo debe confirmar con la docente la adopción de la estructura del
+repositorio, el uso del simulador mientras no se ejecute el oráculo real y la formulación de la reducción.
+
+% --- secciones/14_referencias.tex ---
+\begin{thebibliography}{99}
+\addcontentsline{toc}{section}{Referencias}
+
+\bibitem{enunciado} Documento suministrado del curso. \emph{Proyecto Semestral 2026-2, Análisis y Diseño de
+Algoritmos} (\codigo{ProyectoUNAL\_ADA.docx}). Secciones 2--8.
+
+\bibitem{clases} Material de clase de Análisis y Diseño de Algoritmos, UNAL, 2026-2: Clase 2, «Algoritmos
+aproximados» (TSP, duplicación del árbol de expansión mínima y Christofides); Clase 3, «Heurísticos frente a
+aproximados» (comparación sobre 400 instancias); y taller de ramificación y acotamiento para la mochila binaria.
+
+\bibitem{jamieson} K. Jamieson y A. Talwalkar. «Non-stochastic Best Arm Identification and Hyperparameter
+Optimization». AISTATS, PMLR 51, 2016. \url{https://proceedings.mlr.press/v51/jamieson16.html}
+
+\bibitem{nemhauser} G. L. Nemhauser, L. A. Wolsey y M. L. Fisher. «An Analysis of Approximations for
+Maximizing Submodular Set Functions---I». \emph{Mathematical Programming}, 14, 1978.
+\url{https://doi.org/10.1007/BF01588971}
+
+\bibitem{dwork} C. Dwork y colaboradores. «The Reusable Holdout: Preserving Validity in Adaptive Data
+Analysis». \emph{Science}, 2015. \url{https://pubmed.ncbi.nlm.nih.gov/26250683/}
+
+\bibitem{perfcounter} Python Software Foundation. Documentación de \codigo{time.perf\_counter}.
+\url{https://docs.python.org/3/library/time.html#time.perf_counter}
+
+\bibitem{karp} R. M. Karp. «Reducibility Among Combinatorial Problems». En \emph{Complexity of Computer
+Computations}, Plenum, 1972, pp.~85--103.
+
+\bibitem{garey} M. R. Garey y D. S. Johnson. \emph{Computers and Intractability: A Guide to the Theory of
+NP-Completeness}. W. H. Freeman, 1979. (Cobertura de Conjuntos y MAX-CUT sin pesos.)
+
+\bibitem{oraculo} Proyecto Oráculo, material del curso: \codigo{README.md}, \codigo{oraculo.py},
+\codigo{ayudas.py}, \codigo{proyecto\_oraculo.ipynb} y \codigo{datos\_visibles.json}. Fuente:
+\url{https://github.com/DanielMelo404/Proyecto-Oraculo-AyD} (repositorio que descarga el propio cuaderno;
+commit \codigo{f65f6a2}, «Initial student release.», 30 de septiembre de 2026). Las cifras ambiguas se
+confirmaron en la copia \url{https://github.com/JuManoel/ADA-2026-2-GP01}, revisión
+\codigo{4d8358dd7df9f73710d80e0367ed7d95b54208c5} (tabla~\ref{tab:parametros}).
+
+\end{thebibliography}
+
+\appendix
+% --- secciones/A_ia.tex ---
+\section{Anexo: uso de inteligencia artificial}\label{sec:ia}
+
+Registramos qué herramientas se usaron, para qué, qué contenido se incorporó y cómo se comprobó. Las
+mediciones se guardaron en los CSV; las tablas experimentales y las cifras citadas se derivan de ellos con
+\codigo{tablas\_informe.py}.
+
+\begin{table}[H]
+\centering\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+Herramienta & Propósito & Qué se incorporó & Cómo se comprobó \\
+\midrule
+ChatGPT & Redactar el prompt de revisión anterior y decidir qué archivos correspondían al informe. & El encargo de la subsección~\ref{sec:prompts}. & El equipo revisó que el prompt cubriera la rúbrica del enunciado. \\
+Claude (Claude Code), versión anterior & Revisión técnica: reconstruir el código ausente, validar, correr experimentos, redactar el informe, contrastar revisiones de Codex y rehacer el proyecto con la estructura del repositorio del curso. & \codigo{proyecto\_ada.py}, \codigo{validar.py}, \codigo{tablas\_informe.py}, \codigo{heuristicas\_oraculo.py}, el cuaderno y el informe anterior. & 74 comprobaciones de \codigo{validar.py}; cotejo de 56/56 cifras con el PDF anterior; lectura del código y los datos del repositorio. \\
+Codex (GPT-6.2-Astra, esfuerzo alto), versión anterior & Cuatro revisiones independientes, por encargo de Claude. & Observaciones aceptadas tras verificarlas: saldo de \textsc{Local} antes de evaluar, reducciones, registro $m_c$, precisiones, conteos, pseudocódigo, pies de figura y procedencia del repositorio. & Cada observación se reprodujo contra el PDF o con una prueba en \codigo{validar.py} antes de aplicarla. \\
+Claude (Claude Code), esta revisión & Coordinar y revisar a partir del prompt de la subsección~\ref{sec:prompts}: leer las fuentes, planear, redactar encargos para Codex, revisar cada diff y ejecutar las pruebas que el entorno aislado de Codex no permitía. A pedido del equipo, escribió la fuente \LaTeX{} de este informe y \codigo{armar\_informe.py}, y completó la verificación del bloque de experimentos cuando Codex agotó su cuota de uso. & Fuente \LaTeX{} completa (secciones, anexos, tabla de parámetros, cota aditiva de la proposición~\ref{prop:aditiva}, rúbrica), \codigo{armar\_informe.py}, tablas de calidad y ajuste afín en \codigo{tablas\_informe.py}, prueba del caso favorable de la poda. & Prueba real del cuaderno con nbclient en un kernel nuevo; comparación de los CSV regenerados (445 y 300 filas idénticas fuera del tiempo); comprobación por fuerza bruta de la cota aditiva en 13\,586 casos; verificación de las cifras citadas con el código; revisión visual de las figuras y del PDF compilado. \\
+Codex (GPT-6.2-Astra, esfuerzo alto), esta revisión & Implementación por encargo de Claude, mediante el complemento \codigo{codex-companion} con permiso de escritura en el árbol de trabajo. Bloque A+B: corregir la muestra sin ganador, los ejes de las figuras 3 y 6 y la dependencia de ipywidgets; rehacer la demostración de Colab y crear su prueba. Bloque C: separar relojes, tabla de teoría frente a $n$, \codigo{comparar\_campanas.py}, regenerar campañas y retocar el cuaderno. Un encargo para reconstruir el \LaTeX{} se canceló a pedido del equipo. & Commits \codigo{7b383c0} y \codigo{6e90338} (bloque A+B) y los cambios de los commits \codigo{2c86221}, \codigo{b72cd08} y \codigo{84823fa} (bloque C). & Claude revisó cada diff y ejecutó \codigo{validar.py}, \codigo{probar\_heuristicas\_oraculo.py}, \codigo{generar\_cuaderno.py --verificar} y \codigo{probar\_cuaderno.py}. Codex no pudo escribir en \codigo{.git} ni abrir el kernel desde su entorno aislado; esos pasos los ejecutó Claude. \\
+\bottomrule
+\end{tabularx}
+\caption{Uso de inteligencia artificial.}
+\label{tab:ia}
+\end{table}
+
+\paragraph{Uso por parte del equipo (por completar).} Juan Fernando Castellanos Villa y Juan David Carvajal:
+[qué verificó cada integrante, qué se incorporó y qué se decidió no incorporar, con su motivo].
+
+\subsection{Prompts usados}\label{sec:prompts}
+
+\paragraph{ChatGPT (paráfrasis reconstruida, no texto literal).} «Ayúdame a redactar un prompt para que una
+IA revise y actualice nuestro proyecto de Análisis y Diseño de Algoritmos sobre configuraciones de prompts
+con presupuesto limitado, y dime qué archivos del paquete (código, cuaderno, \LaTeX{} y CSV) corresponden al
+informe». Si el equipo conserva el texto exacto, debe reemplazar esta paráfrasis.
+
+\paragraph{Prompt del equipo para la versión anterior.} Texto literal transcrito del informe anterior; se
+conservan las palabras, no la tipografía. Archivo: \codigo{informe/anexos/}\allowbreak\codigo{prompt\_equipo\_anterior.txt}.
+
+% --- fuente/anexos/prompt_equipo_anterior.tex ---
+% Generado por src/armar_informe.py desde informe/anexos/*.txt; no editar.
+\begin{small}\begin{quote}\sloppy
+Actúa como tutor y revisor técnico de Análisis y Diseño de Algoritmos de la Universidad Nacional de Colombia. Revisa y actualiza el proyecto «Búsqueda de configuraciones de prompts bajo presupuesto limitado». Usa explicaciones sencillas de nivel universitario y justifica cada decisión de modo que el equipo pueda reproducirla y defenderla en el tablero.
+
+En modo COMPLETO, revisa los documentos, aplica las correcciones justificadas y prepara los entregables. En modo REVISIÓN, devuelve observaciones concretas con archivo, sección, evidencia, corrección y forma de comprobarla. En modo IMPLEMENTACIÓN, aplica las correcciones verificadas y comprueba los resultados. Si te adjunto una revisión de otra IA, contrástala con los archivos del proyecto antes de usarla.
+
+\par\smallskip\textbf{1. FUENTES Y ALCANCE}\par
+
+Usa «ProyectoUNAL\_ADA(2).docx» para los requisitos y la rúbrica. Usa «Informe\_ADA (1).pdf» para la estructura, el simulador, los algoritmos y los resultados del equipo.
+
+Inspecciona «Proyecto\_ADA\_completo(2).zip». Trabaja a partir de su código, cuaderno, fuente editable y CSV. Contrasta el LaTeX del paquete con el PDF adjunto antes de editar. Si un archivo falta o pertenece a otra versión, indica qué consecuencia tiene para revisar o reproducir ese resultado.
+
+Para seguir el formato de la profesora, usa el taller de Branch \& Bound y las diapositivas, plantillas o código docente que adjunte. Señala de qué material viene cada convención importante. Si falta la plantilla exacta, usa la estructura verificable del informe y describe como propuestas las decisiones que debas completar.
+
+Usa https://github.com/JuManoel/ADA-2026-2-GP01 como consulta secundaria para aclarar puntos como el criterio todo-o-nada o la separación entre búsqueda y validación. Su catálogo de 32.768 configuraciones y sus particiones pertenecen al Proyecto Oráculo. Mantén el simulador y los parámetros del Informe ADA. Si la profesora confirma un cambio, indica qué se modifica y qué debe recalcularse.
+
+\par\smallskip\textbf{2. ARQUITECTURA DEL PROYECTO Y MÉTODO DE CLASE}\par
+
+Localiza las responsabilidades en los archivos existentes. En proyecto\_ada.py, configuraciones enumera las tuplas, generar\_preguntas crea las reglas por categoría y cumple verifica una configuración completa. Consultas controla el presupuesto y guarda resultados por pareja. Los métodos de búsqueda usan ese evaluador y reportan su resultado. correr\_caso y ejecutar\_experimentos coordinan las corridas, el CSV y las figuras. Usa validar.py para comprobar el comportamiento, Proyecto\_ADA\_Colab.ipynb para la ejecución en Colab y overleaf/informe.tex como fuente del informe. Si corriges la lógica compartida, revisa que el script y el cuaderno sigan dando el mismo comportamiento. Reutiliza esta estructura y las convenciones concretas de los materiales de clase. En cada algoritmo presenta entrada, salida, objetivo, variables, precondiciones, pseudocódigo, traza pequeña, justificación de corrección, conteo y eficiencia. Usa Para, Mientras, Si, Sino y Retornar, con límites claros. Explica el paso de índices desde 1 en el pseudocódigo a índices desde 0 en Python. Traza los ambientes de las llamadas recursivas relevantes, indicando parámetros, caso base y qué cambia y se recupera al retornar. Identifica qué cuenta cada operación, deduce la sumatoria desde los ciclos o el árbol y distingue la función exacta de su orden asintótico y del tiempo medido. Usa invariantes cuando ayuden a justificar el recorrido, la poda o el presupuesto. Relaciona cada técnica con los temas de clase que usa. Describe Successive Halving como descarte iterativo por rondas con muestras crecientes y justifica su eficiencia a partir de esas rondas.
+
+\par\smallskip\textbf{3. FORMALIZACIÓN, DATOS Y PRESUPUESTO}\par
+
+Define C como el número de configuraciones, n como el número de preguntas de búsqueda, d como el número de categorías, k\_i como las opciones de la categoría i y B como el presupuesto. Explica por qué C es el producto de los k\_i. Define x(c,j)=1 si la configuración c cumple todas las reglas de la pregunta j y 0 en otro caso. En un lote fijo, la precisión es el total de aciertos dividido entre la cantidad de preguntas evaluadas. Empieza con el ejemplo del informe de dos categorías con dos opciones y tres preguntas para mostrar las cuatro configuraciones y las doce parejas. Explica qué optimiza el equipo, qué recibe el algoritmo y qué retorna si se agota el presupuesto. Conserva como caso principal las categorías Rol, Estrategia, Formato, Verificación y Recordatorio, con (2, 2, 3, 3, 4) opciones, C=144 y n=150. Para las heurísticas conserva B=1.152, n0=2 en rondas y m=8 en uniforme y búsqueda local. Cuenta una consulta por cada pareja nueva (configuración, pregunta). La memoria reutiliza el resultado determinista de esa pareja y cada método empieza con su propio registro. Mantén las reglas del generador original. Por categoría, una pregunta puede restringir la elección a una opción con probabilidad 0,55. La opción preferida tiene peso 4 y las demás, peso 1. Explica las máscaras de opciones permitidas como conjuntos en el pseudocódigo.
+
+Registra por separado las consultas nuevas, las revisiones de reglas o lecturas de resultados y los segundos de ejecución. Elige con las preguntas de búsqueda. Después evalúa la configuración elegida con las 100 preguntas sintéticas de reserva que usa el informe y registra ese costo aparte. Explica cómo difieren la precisión durante la selección, sobre las n preguntas completas y en la reserva. Las mediciones de este simulador corresponden a CPU. Conserva el escenario separado de 3.840 configuraciones con (4, 4, 4, 6, 10) si está respaldado por los archivos. Explica por qué rebasa el máximo de 4\^{}5=1.024 combinaciones de cinco categorías con hasta cuatro opciones. Para ese escenario, 3.840 × 150 = 576.000. Para la variante de temperatura del caso principal, explica cómo añadir tres niveles a 144 configuraciones produce 432, con 64.800 consultas exhaustivas para n=150. Registra los conflictos numéricos del enunciado y los supuestos adoptados en el informe.
+
+\par\smallskip\textbf{4. ALGORITMOS Y JUSTIFICACIONES}\par
+
+A. Exhaustiva y backtracking con poda. Explica por qué cada hoja representa una configuración. Deduce Q=Σ\_c Σ\_j 1=C·n para la exhaustiva y explica por qué da 21.600 para el caso principal. Declara bajo qué supuestos el tiempo es Θ(C·n), como mantener d fijo. Para backtracking muestra la raíz, el prefijo, las opciones de la siguiente categoría, la llamada recursiva y el retorno. Define U(p) como el número de preguntas compatibles con el prefijo p. Demuestra que una pregunta ya incompatible con p tampoco puede ser satisfecha por una extensión de p. Relaciona U(p) con la cota superior CS del taller de clase y usa mejorAciertos para el mejor valor alcanzado. Si U(p) ≤ mejorAciertos y los empates conservan la primera solución, justifica por qué puedes podar. Cuenta revisiones de reglas y ramas podadas por separado. Acota las revisiones con n·Σ\_l P\_l sobre los niveles internos evaluados, donde P\_l es el producto de opciones hasta el nivel l. Explica por qué la cota puede usar reglas públicas del simulador. Si el taller usa MB-LIFO, compáralo con el orden de recorrido que encuentres en la implementación. Verifica que la poda y la exhaustiva den el mismo óptimo cuando ambas completan la búsqueda. Indica el estado del resultado si se agota B antes de certificarlo.
+
+B. Descarte por rondas. En cada ronda r hay a\_r candidatas y una muestra acumulada t\_r=mín(n,n0·2\^{}r). Conserva techo(a\_r/2), con el desempate del informe. Parte de t\_anterior=0. Indica las condiciones de parada al llegar a n, quedar una sola candidata o faltar presupuesto para una ronda completa. Justifica el costo a\_r·(t\_r−t\_anterior) porque se reutilizan las evaluaciones de la muestra anterior. Suma únicamente las rondas completas. Con C=144, n=150 y n0=2 verifica que se requieren 1.260 consultas con presupuesto suficiente. Con B=1.152 verifica que se gastan 1.024, sobran 128 y la ronda siguiente costaría 192. Explica el efecto del redondeo, el tope n, la memoria y la ordenación. Contrasta la suma obtenida con los 91.444 del enunciado y justifica el orden de crecimiento con las hipótesis correspondientes. Incluye una traza donde una buena configuración quede descartada temprano.
+
+C. Búsqueda local por coordenadas. Describe el estado actual, la vecindad de una sola categoría, la muestra fija de m preguntas, la aceptación de mejoras estrictas y la regla de desempate. Con L pasadas, deduce la cota Q ≤ m·mín(C,1+L·Σ\_i(k\_i−1)) con memoria, además del límite B. Muestra con el ejemplo del informe cómo puede existir una configuración mejor fuera de la vecindad. Distingue una pasada completa sin mejora de un corte por presupuesto o por límite de pasadas.
+
+D. Reparto uniforme y adaptativo. Para el uniforme deduce m=mín(n,piso(B/C)) y Q=C·m. Explica qué pasa si m=0. Para el adaptativo usa el descarte por rondas. Compara ambos con el mismo B, las mismas preguntas y las mismas semillas. Reporta lo gastado, lo que sobró y la calidad evaluada sobre un lote común. Identifica por separado la referencia exhaustiva y la poda cuando se ejecutan con el límite C·n.
+
+Reducción desde Cobertura Máxima. Plantea la versión de decisión, cubrir al menos q elementos con hasta k subconjuntos. Construye una versión generalizada con k categorías variables y una pregunta por elemento que acierta cuando algún subconjunto elegido lo contiene. Demuestra las dos direcciones y justifica que la descripción es polinomial sin enumerar las configuraciones. Distingue k, que limita subconjuntos, de B, que limita consultas. Explica qué hipótesis hacen válida esta construcción y por qué la afirmación se limita a la versión generalizada con regla disyuntiva.
+
+\par\smallskip\textbf{5. EVIDENCIA, INFORME Y SUSTENTACIÓN}\par
+
+Mantén la portada, el resumen y el índice. Conserva el orden de secciones del PDF, desde la introducción hasta la guía de sustentación. Después de las referencias incluye el anexo de IA.
+
+Usa las semillas 11, 22, 33, 44 y 55 del proyecto. Para estudiar n conserva 25, 50, 100, 150 y 300 con C=144. Para estudiar C conserva 32, 72, 144, 324 y 1.024 con n=150. Mantén los ensayos de temperatura y de 3.840 como escenarios identificables. Usa resultados/experimentos.csv y resultados/resumen\_promedios.csv para respaldar cada tabla y figura. Conserva tiempo, consultas, precisión y revisiones frente a n, y tiempo frente a C con n fijo. Explica los ejes, qué se sostuvo fijo y cómo se relacionan los resultados con la teoría. Si haces una corrida nueva, guarda su semilla, entorno, presupuesto, consultas, sobrante, tiempos y precisión. Identifica como resultados reportados las cifras que solo puedas comprobar en archivos previos.
+
+Ejecuta validar.py si el entorno lo permite. Comprueba empates, presupuesto insuficiente, muestras de distinto tamaño, candidatos impares, reutilización y coincidencia de óptimos en casos acotados. Entrega el informe.tex editable, las figuras asociadas y el PDF compilado desde esa fuente. Si cambió el código, incluye el script y el cuaderno ajustados. Adjunta los CSV de las corridas nuevas y un resumen de cambios justificados. Si el entorno impide compilar u obtener una medición, registra el impedimento concreto y deja disponibles los archivos que sí pudiste verificar. Mantén un guion grupal de 18 minutos dentro del rango de 15 a 20 del enunciado y una preparación individual que incluya la poda, la sumatoria C·n, una traza de rondas y la lectura de una gráfica.
+
+\par\smallskip\textbf{6. ANEXO FINAL DE USO DE INTELIGENCIA ARTIFICIAL}\par
+
+En el anexo registra la herramienta, el propósito, qué contenido se incorporó y cómo se comprobó. La consulta para redactar el prompt y revisar qué archivos correspondían al informe se hizo con ChatGPT. Describe los usos de Claude o Codex según lo que el equipo haga con ellos. Incluye los prompts que realmente se usaron. Si se reconstruyen de memoria, indícalos como paráfrasis. Los siguientes son ejemplos para adaptar al uso real del equipo.
+
+«Lee el enunciado y el informe. Ayúdame a definir C, n, B, las entradas y la salida con un ejemplo de dos categorías».
+
+«Revisa mi pseudocódigo de backtracking. Sigue un caso pequeño y explica qué cuenta U(p) y cuándo es seguro podar».
+
+«Comprueba mi tabla de Successive Halving con C=144, n=150 y B=1.152. Cuenta solo las parejas nuevas y calcula el sobrante».
+
+«Revisa si uniforme y rondas se comparan con el mismo B. Ayúdame a interpretar la tabla usando este CSV».
+
+«Verifica las dos direcciones de mi reducción desde Cobertura Máxima y ayúdame a explicar su alcance».
+
+«Ayúdame a explicar en la sustentación de dónde sale C·n y cómo se observa el efecto de la poda».
+\end{quote}\end{small}
+
+
+\paragraph{Prompt del equipo para esta revisión.} Texto literal, guardado en
+\codigo{informe/anexos/}\allowbreak\codigo{prompt\_equipo\_revision.txt}. Además se pidió usar Codex con el modelo GPT-6.2-Astra y
+esfuerzo alto. Los encargos de Claude a Codex derivaron de este texto: cada uno nombró los archivos, el
+resultado esperado y las pruebas de aceptación.
+
+% --- fuente/anexos/prompt_equipo_revision.tex ---
+% Generado por src/armar_informe.py desde informe/anexos/*.txt; no editar.
+\begin{small}\begin{quote}\sloppy
+Claude, coordina a Codex para terminar nuestro proyecto semestral de Análisis y Diseño de Algoritmos de la Universidad Nacional de Colombia. Queremos poder abrir un Colab en CPU, cambiar una entrada delante de la profesora, ver qué cambia y defender el resultado con un informe académico completo.
+
+Tú diriges el trabajo, lees los adjuntos, haces el plan y revisas las demostraciones, los cambios y las evidencias. Encarga a Codex la implementación, las pruebas, la regeneración de resultados y la subida a GitHub. Usa una conexión real con Codex. Dale encargos concretos con archivos, resultado esperado y prueba de aceptación. Revisa el diff y los resultados de cada bloque, devuelve los fallos a Codex y continúa hasta el cierre. Si falta acceso a Codex o al repositorio privado, identifica el acceso concreto, adelanta la revisión posible y distingue qué llegó a ejecutarse.
+
+\par\smallskip\textbf{1. Fuentes y criterio académico}\par
+
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+\item Trabaja en el repositorio privado del equipo. Registra el SHA actual antes de editar y conserva el trabajo más reciente. La revisión inicial se hizo en main, commit fe11a842a17bfaa7a0a589c44d6dd14f2fcdd315. https://github.com/jucastellanosv-stack/proyecto-oraculo-ada
+\item Lee ProyectoUNAL\_ADA(3).docx completo, incluidas ecuaciones y tablas. El Word gobierna el problema, las técnicas exigidas, los entregables y la calificación. Usa informe-algoritmos.pdf como base de redacción, estructura y evidencia. Conserva lo correcto, los autores y las decisiones justificadas.
+\item Lee las clases 1, 2 y 3 sobre heurísticos, aproximados y su comparación en TSP, y branch-and-bound-mochila-binario(1).html. Extrae sus ideas de vecindad, cotas, poda y evaluación experimental. El problema que vas a resolver sigue siendo optimizar configuraciones de prompts.
+\item Consulta el repositorio de JuManoel exclusivamente para confirmar cifras ambiguas. Identifica el archivo y la revisión de cada valor usado. Limita la consulta a esos valores. La arquitectura, la rúbrica, los datos sintéticos y los entregables se rigen por el Word y por el proyecto del equipo. https://github.com/JuManoel/ADA-2026-2-GP01
+\item Usa los pesos reales para ordenar las prioridades. Formalización 10 \%, deducción del exacto 15 \%, diseño y análisis de la heurística o aproximación 15 \%, validación experimental 15 \% y sustentación 45 \%. El Word pide al menos tres de cuatro técnicas. El proyecto ya cubre el exacto con poda, las rondas, la búsqueda local y el reparto uniforme frente al adaptativo. Al cerrar, indica dónde se verifica cada criterio.
+\end{itemize}
+
+\par\smallskip\textbf{2. Resolver las diferencias de parámetros}\par
+
+Incluye en el informe una tabla breve con el valor del Word, la evidencia, la decisión y el escenario donde se usa. La revisión contó en datos\_visibles.json de JuManoel, revisión 4d8358d, 100 instancias de búsqueda, 87 de validación y 263 descartadas de un total de 450. Son las dimensiones del escenario de referencia. Nuestro experimento genera sus propias instancias sintéticas en CPU. Reserva la validación hasta después de elegir la ganadora.
+
+El Word menciona 150 instancias, 3.840 configuraciones, un ejemplo con 144 y cinco categorías de hasta cuatro opciones. Cinco categorías con ese máximo producirían a lo sumo 4⁵ = 1.024. El informe usa 8⁵ = 32.768 en su escenario principal. Conserva el significado de Rol, Estrategia, Formato, Verificación y Recordatorio en el planteamiento del Word, y documenta los nombres operativos que ya usa el simulador. Mantén identificados el escenario principal y los ejemplos históricos o pequeños. Con tres temperaturas se obtiene 3·|C|. Así, 432 corresponde a 144 configuraciones de base. El presupuesto de 10.000 representa el ejemplo de 100 evaluaciones de 100 instancias. B sigue siendo editable. El escenario amplio usa B = 8·|C|.
+
+\par\smallskip\textbf{3. Fallos concretos que Codex debe reproducir y corregir}\par
+
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+\item Informe. La sección 12 del PDF menciona src/armar\_informe.py, informe/informe.tex y compilación mediante scripts/reproducir.sh. En el commit revisado hay PDF y nueve tablas .tex, falta la fuente principal y el script termina al verificar el cuaderno. Recupera una fuente válida si está disponible o reconstruye el LaTeX a partir del PDF entregado. Integra las tablas y figuras generadas, compila, revisa visualmente el PDF y corrige todas las instrucciones. Deja una ruta probada desde un clon limpio y una forma de compilar con los resultados incluidos. Conserva el contenido académico al recuperar la fuente.
+\item Muestra inexistente. En src/proyecto\_ada.py, llama por separado a exhaustiva, backtracking\_poda y busqueda\_local con k=(2,2,1,1,1), n=3, B=2 y m=3 para Local. Los tres devuelven cero consultas y ninguna ganadora, pero registran muestra\_sel=3. Alinea el código, los contratos y el CSV con la sección 2.3 del informe. La muestra efectivamente evaluada y los aciertos son cero, la precisión queda sin valor y el presupuesto se conserva. Añade una prueba específica.
+\item Gráficas. En src/proyecto\_ada.py, fig3\_precision\_vs\_n.png y fig6\_presupuesto.png fijan el máximo del eje vertical en 0,5 y 0,3. Con cinco ranuras de una opción se alcanza 1,0 y las curvas quedan fuera del área visible. Ajusta los límites y las etiquetas a los datos. Comprueba el caso del 100 \%, los ceros y los métodos sin ganador.
+\item Portabilidad. La demo actual ya produce una tabla y dos figuras. El botón de campañas de scripts/generar\_cuaderno.py importa ipywidgets incondicionalmente. En IPython local, sin esa dependencia, la celda falla. Asegura una vía sencilla de reproducción y descarga cuando el botón no se pueda usar. Actualiza el generador y regenera notebooks/Proyecto\_ADA\_Colab.ipynb. Comprueba tanto la igualdad con las fuentes como la ejecución real de las celdas.
+\end{itemize}
+
+\par\smallskip\textbf{4. Lo que el informe debe demostrar}\par
+
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+\item Define d, las opciones kᵢ por categoría, |C|=∏kᵢ, n, B, la ganadora c* y la asignación mⱼ con Q=Σmⱼ≤B. Explica el puntaje todo-o-nada y separa precisión de selección, de búsqueda, de validación y esperada del simulador. Distingue una consulta nueva, una lectura de caché, una revisión de regla y un segundo de CPU.
+\item Para cada método conserva o corrige el contrato, pseudocódigo de clase con Para, Mientras y Si, variables, regla de desempate, condición de parada, traza pequeña y deducción de eficiencia. Parte del conteo, plantea la sumatoria y llega al orden asintótico. Distingue qué variable crece y cuándo d es fijo. Si invocas un teorema externo, cita su fuente y verifica las hipótesis para el modelo utilizado.
+\item Exacto y Branch and Bound. Reutiliza el recorrido en profundidad por prefijos. Una rama fija una opción de la siguiente categoría. La mejor hoja evaluada aporta la cota inferior M. La cota superior U(p) cuenta las preguntas que aún son compatibles con el prefijo. Demuestra que toda extensión tiene a lo sumo U(p) aciertos y justifica la poda U(p)≤M con el desempate y orden de visita elegidos. Ilustra expansión, retorno y poda en una traza con hojas, ramas podadas, consultas y revisiones. En el HTML de mochila, la estimación voraz E ordena los nodos vivos y la relajación fraccionaria da la cota superior. En el proyecto, el recorrido es en profundidad y U(p) se calcula con las reglas visibles del simulador. Certifica el óptimo empírico únicamente cuando el recorrido lo permite.
+\item Para la exhaustiva completa deduce Q=|C|·n. Para la poda, Q=H·n≤|C|·n, con H hojas evaluadas. Cuenta aparte el trabajo de las cotas. Muestra un caso favorable y otro sin poda, y comprueba el mismo óptimo y el desempate con exhaustiva.
+\item Rondas. Explica Successive Halving con una tabla de activas, tamaño de muestra, nuevas preguntas, gasto y saldo. En la implementación con caché usa aᵣ₊₁=⌈aᵣ/2⌉, tᵣ=min(n,n₀·2ʳ), t₋₁=0 y Q=Σ aᵣ(tᵣ−tᵣ₋₁) sobre rondas completas. Explica cuándo paran el presupuesto, una sola candidata o la muestra completa. Contrasta con el modelo ideal que vuelve a cobrar la muestra entera. El Word mezcla 144 y 3.840 y cita 91.444. El producto continuo 3.840·2·log₂(3.840) ≈ 91.444,92, y al redondear el número de rondas hacia arriba el producto idealizado da 92.160. Ninguno constituye un conteo de rondas discretas por sí solo. Como control del código actual, |C|=32.768, n=100, n₀=2 y B=262.144 producen 247.808 consultas con caché.
+\item Local y reparto. Define un vecino cambiando una coordenada, la aceptación de mejoras estrictas y el efecto de empates, inicio, presupuesto y límite L de pasadas. Con la muestra fija m, deduce Q≤min(B, m·min(|C|,1+L·Σ(kᵢ−1))). Usa un contraejemplo de óptimo local. Para Uniforme deduce m=min(n,⌊B/|C|⌋) y Q=|C|·m. Compara uniforme y adaptativo con las mismas instancias, semillas y B. Registra por separado los costos de la referencia exhaustiva y la validación.
+\item Calidad. En clase, 2-opt define qué movimientos son vecinos. Aquí ese papel lo cumple cambiar una coordenada. De las clases 1–3 toma la comparación con el óptimo, la brecha OPT−ALG, la peor brecha observada y la frecuencia de alcanzar el óptimo. Si usas ALG/OPT en maximización, define el cociente para OPT>0 e informa aparte OPT=0 y «sin ganador». Las cotas 2 de duplicar el árbol de expansión mínima y 3/2 de Christofides pertenecen al TSP métrico. Para fortalecer el criterio de calidad con una garantía sencilla del proyecto, demuestra esta cota aditiva de Uniforme. Si todas las configuraciones se evalúan en las mismas m≥1 preguntas de un lote de n y s es el mayor número de aciertos observado, la ganadora suma al menos s aciertos en el lote y cualquier candidata suma a lo sumo s+n−m. Por tanto, la brecha en precisión sobre ese lote es ≤(n−m)/n. Cuando m=n es cero. Identifica el tipo y el alcance de esa cota. Las conclusiones sobre la precisión futura requieren evidencia aparte.
+\item NP-dureza. Verifica la reducción desde Cobertura Máxima con la construcción, el tamaño polinomial, ambas implicaciones y la hipótesis de ranuras variables y reglas disyuntivas de la generalización. En el simulador, acertar exige satisfacer todas las restricciones. Distingue elegir k conjuntos de gastar B consultas. Conserva el complemento mediante MAX-CUT si ayuda a justificar la versión conjuntiva con d variable. Indica exactamente qué versión queda demostrada. La variante de temperatura ya está contemplada. Añade otra técnica únicamente si resuelve una carencia concreta de la rúbrica.
+\end{itemize}
+
+\par\smallskip\textbf{5. Colab para una sustentación en vivo}\par
+
+Conserva el cuaderno autónomo y el flujo de dos pasos. Primero se prepara el entorno en CPU. Después se modifica y ejecuta una sola celda. El flujo habitual debe funcionar desde el navegador, con nombres en español, sin editar código fuente, sin rutas locales y sin requerir GPU. Mantén la campaña larga como acción explícita aparte.
+
+Haz fácil cambiar B, n, semilla, opciones por categoría y métodos. Ofrece controles adecuados para los campos actuales y deja n₀, m o L como ajustes avanzados cuando correspondan. Calcula |C| automáticamente. Muestra junto al formulario los parámetros efectivos, ganadora, estado, consultas, saldo, precisión de búsqueda y validación, tiempo y las gráficas. Haz descargables la tabla de la demo en CSV y sus gráficas en PNG. Al cambiar B debe usarse el nuevo presupuesto de cada heurística. Se puede reutilizar la referencia del mismo caso. Al cambiar la instancia, invalida esa referencia. Identifica el costo de referencia fuera de B y evita que una ejecución anterior deje resultados visibles como si fueran actuales.
+
+Incluye un caso pequeño para editar una regla, además de cambiar parámetros numéricos. Puedes reutilizar el ejemplo de la sección 2.1 del PDF. Con Rol y Formato binarios, las demás ranuras fijas, P1 libre, P2 exige Rol 0 y P3 exige Rol 1 y Formato 1. En orden 00, 01, 10 y 11, los aciertos son 2, 2, 1 y 2. Si P2 pasa a exigir Rol 1, pasan a 1, 1, 2 y 3. Con presupuesto completo la ganadora cambia de 00 por desempate a 11. Que el estudiante vea el cambio en la tabla y la salida gráfica de ese ejemplo.
+
+Prueba la demo desde una sesión limpia y después en la misma sesión. Con k=(2,2,3,3,4), semilla 11, métodos Local y Rondas muestra y sus parámetros actuales, comprueba estas consultas nuevas. Los tiempos pueden variar.
+
+\begin{center}\begin{tabular}{rrrr}
+B & n & Consultas de Local & Consultas de Rondas muestra \\ \hline
+576 & 100 & 500 & 448 \\
+1152 & 100 & 1100 & 1132 \\
+1152 & 50 & 800 & 954 \\
+0 & 50 & 0, sin ganador & 0, sin ganador \\
+\end{tabular}\end{center}
+
+Prueba también el cambio de semilla y de opciones, un método individual, una entrada inválida, descargas y el caso pequeño editado. Verifica que las salidas contengan datos y figuras renderizadas. Registra el entorno realmente probado, diferenciando Google Colab de Jupyter o IPython local.
+
+\par\smallskip\textbf{6. Experimentos, sustentación y entrega en GitHub}\par
+
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+\item Reproduce los barridos existentes con al menos cinco n crecientes. El principal usa 20, 40, 60, 80 y 100, semillas 11, 22, 33, 44 y 55 y mediana de tres cronometrajes por semilla. Separa el reloj de la búsqueda de la generación, validación y dibujo. Contrasta tiempo frente a n con la predicción teórica y compara gasto y calidad al mismo B. Regenera CSV, tablas y figuras desde el código. Rastrea cada cifra del informe hasta su escenario y explica empates, dispersión y condiciones que favorecen a cada método.
+\item Ejecuta pruebas/validar.py, pruebas/probar\_heuristicas\_oraculo.py y scripts/generar\_cuaderno.py --verificar, además de las pruebas de regresión y del cuaderno. En la revisión inicial pasaron 74/74 comprobaciones y las dos heurísticas coincidieron con el oráculo simulado en cinco semillas. Las campañas reprodujeron los datos ajenos al tiempo en sus 445 y 300 filas. Usa esa base para explicar cualquier diferencia legítima. Una prueba con el simulador solo verifica el simulador. Identifica por separado cualquier ejecución real en GPU.
+\item Deja el informe PDF final y su LaTeX compilable, Colab, código, pruebas, resultados y un README corto. Verifica enlaces y figuras. Usa español académico sencillo. Conserva el anexo de IA con aportes y comprobaciones reales. Incluye en el README o en un anexo una ruta de práctica de 15–20 minutos para el grupo y preguntas individuales sobre la poda, las rondas, el presupuesto y el cambio de una entrada. El público debe poder seguir el ejemplo y el equipo explicar su deducción sin notas.
+\item Encarga a Codex crear commits claros y hacer push al repositorio del equipo. Respeta el flujo de ramas y la privacidad existentes. Integra los cambios verificados en main cuando el flujo autorizado lo permita. Si GitHub exige revisión, sube la rama, abre el PR y especifica qué aprobación falta. Verifica el SHA remoto y los enlaces al PDF y al cuaderno en la revisión que contiene los cambios.
+\item Tu respuesta final debe darme el enlace al commit o PR, su estado real, enlaces directos al Colab y al informe, tres pasos para hacer la demo, una correspondencia breve entre rúbrica y evidencia, resultados de las pruebas y cualquier verificación que haya quedado pendiente. Continúa con la implementación después del plan.
+\end{itemize}
+\end{quote}\end{small}
+
+
+% --- secciones/B_sustentacion.tex ---
+\section{Anexo: guía de sustentación}\label{sec:sustentacion}
+
+\subsection{Ruta de práctica de 18 minutos para el grupo}
+
+La ruta cabe en el rango de 15 a 20 minutos del enunciado. Cada bloque indica qué se muestra y qué debe
+poder deducirse en el tablero sin notas. Conviene ensayarla dos veces con cronómetro.
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{3.2cm}X}
+\toprule
+Minutos & Bloque & Qué se muestra o se deduce \\
+\midrule
+0--2 & Problema & Una configuración elige una opción por categoría; cada pareja nueva cuesta una consulta; éxito todo-o-nada. Tabla~\ref{tab:ejemplo}: 4 configuraciones, 12 parejas, desempate 00. \\
+2--4 & Formalización & $C=\prod k_i$ por el principio de multiplicación; entrada, salida ($c^*$, $m_j$, $Q\le B$), objetivo; cuatro precisiones y cuatro unidades de costo. \\
+4--7 & Exacto en el tablero & $Q=\sum_c\sum_j1=Cn$ desde los dos ciclos; tiempo $C(\alpha+n\beta)\le T\le C(\alpha+n(\beta+\gamma d))$, $\Theta(Cn)$ con $d$ fijo; 3\,276\,800 en el caso del curso. \\
+7--10 & Poda & $U(p)$, lema de la instancia incompatible, por qué se poda con igualdad; traza de la tabla~\ref{tab:traza-poda} (8 consultas, 8 revisiones, una rama podada); caso favorable y sin poda. \\
+10--12 & Rondas & Tabla~\ref{tab:rondas144} a mano: $\lceil a_r/2\rceil$, $t_r=\min(n,n_02^r)$, costo $a_r(t_r-t_{r-1})$, 1\,024 con $B=1\,152$; por qué 91\,444 no es un conteo de rondas. \\
+12--13 & Local y uniforme & Vecino de una coordenada; contraejemplo 00 frente a 11; $Q=Cm$ y la cota aditiva $(n-m)/n$. \\
+13--16 & Demo en vivo & Colab: preparar, luego $B=576\to1152$ con $n=100$ (Local 500$\to$1\,100, Rondas muestra 448$\to$1\,132, referencia reutilizada); $n=50$ (referencia recalculada); caso pequeño con $P_2$: Rol$=0\to$Rol$=1$ (ganadora 00$\to$11). \\
+16--18 & Resultados y límites & Figura~\ref{fig:tiempo-n} frente a $\Theta(Cn)$; figura~\ref{fig:presupuesto} (adaptativo frente a uniforme); sobreajuste; NP-dureza: qué versión queda demostrada; simulador, no GPU. \\
+\bottomrule
+\end{tabularx}
+\caption{Ruta de práctica para la sustentación grupal.}
+\end{table}
+
+\subsection{Preguntas individuales}
+
+Cada integrante debe poder responder sin notas. La respuesta esperada está en una línea.
+
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{¿Por qué la exhaustiva hace exactamente $Cn$ consultas?} Dos ciclos anidados, $C$ hojas por $n$
+instancias, una consulta por iteración interna y memoria vacía: $\sum_c\sum_j1=Cn$, igual en mejor y peor caso.
+\item \textbf{¿Qué cuenta $U(p)$ y por qué es una cota superior?} Las instancias compatibles con el prefijo;
+una instancia incompatible no se recupera al extender, así que ninguna hoja descendiente acierta más.
+\item \textbf{¿Por qué se puede podar cuando $U(p)=M$ y no solo cuando $U(p)<M$?} Una hoja bajo $p$ a lo
+sumo empata, y por el orden lexicográfico sería posterior a la mejor actual, que el desempate conserva.
+\item \textbf{¿Cuándo no poda nada el backtracking?} Cuando todo prefijo interno tiene $U=n$ mayor que los
+aciertos de cualquier hoja: $Q=Cn$ y además $A=n\sum_{\ell<d}P_\ell$ revisiones.
+\item \textbf{¿Qué certifica la poda y qué no?} El óptimo empírico sobre las $n$ instancias si termina sin
+agotar $B$; no la precisión esperada ni la de validación, y no aplica al oráculo real, que no muestra reglas.
+\item \textbf{Calcula la ronda 3 de la tabla de 144.} $a_3=18$, $t_3=16$, $t_3-t_2=8$, costo $18\cdot8=144$,
+acumulado 720, saldo con $B=1\,152$: 432.
+\item \textbf{¿Por qué con $B=1\,152$ las rondas gastan 1\,024 y no 1\,152?} La ronda 6 costaría 192 y solo
+quedan 128: ninguna ronda se paga a medias, así que sobran 128.
+\item \textbf{¿Qué hace la caché en las rondas?} La ronda $r$ solo paga las instancias $t_{r-1}+1..t_r$; sin
+caché se pagarían $\sum a_rt_r$ (444\,416 en vez de 247\,808 en el caso principal).
+\item \textbf{¿Qué pasa con $B=10\,000$ en el caso del curso?} Uniforme y rondas completas quedan sin ganador
+($B<C$ y $B<Cn_0$); local, rondas sobre muestra y aleatoria sí funcionan.
+\item \textbf{Si se duplica $B$ de 576 a 1\,152 en la demo, ¿qué cambia?} Cada heurística corre con el nuevo
+saldo (Local 500$\to$1\,100, Rondas muestra 448$\to$1\,132); la referencia exhaustiva es la misma instancia y se
+reutiliza fuera de $B$.
+\item \textbf{Si se cambia $n$ o la semilla, ¿qué cambia?} Cambia la instancia: la referencia se recalcula y
+todos los métodos se repiten; con $n=50$ y $B=1\,152$, Local gasta 800 y Rondas muestra 954.
+\item \textbf{Si en el caso pequeño $P_2$ pasa de Rol$=0$ a Rol$=1$, ¿qué cambia?} Los aciertos pasan de
+2, 2, 1, 2 a 1, 1, 2, 3 y la ganadora de 00 (por desempate) a 11 (máximo único).
+\item \textbf{¿Por qué la búsqueda local puede fallar?} Solo mira vecinos que difieren en una coordenada y
+acepta mejoras estrictas: si la mejora exige cambiar dos ranuras a la vez, se queda en un óptimo local.
+\item \textbf{¿Qué garantiza la cota aditiva del reparto uniforme?} Que sobre el lote de búsqueda la ganadora
+queda a lo sumo $n-m$ aciertos del óptimo; nada sobre la precisión futura.
+\item \textbf{¿Qué versión del problema es NP-difícil?} La disyuntiva generalizada y la conjuntiva, ambas
+con $d$ variable; con $d=5$ fijo la fuerza bruta es polinomial.
+\end{enumerate}
+
+
+\end{document}

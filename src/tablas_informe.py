@@ -12,6 +12,7 @@ Escribe:
 
 import os
 import sys
+from statistics import mean
 
 import proyecto_ada as pa
 
@@ -372,6 +373,29 @@ def teoria_n():
 
 
 teoria_n()
+
+
+def ajuste_afin():
+    """Mínimos cuadrados de T(n) = C(alfa + beta n) para la exhaustiva de variar_n."""
+    puntos = [(int(r["n"]), num(r, "tiempo_s")) for r in resumen
+              if r["escenario"] == "variar_n" and r["metodo"] == "Exhaustiva"]
+    xs, ys = zip(*sorted(puntos))
+    mx, my = mean(xs), mean(ys)
+    b = sum((x - mx) * (y - my) for x, y in puntos) / sum((x - mx) ** 2 for x in xs)
+    a = my - b * mx
+    total = sum((y - my) ** 2 for y in ys)
+    residuo = sum((y - (a + b * x)) ** 2 for x, y in puntos)
+    macros.extend([
+        "% Ajuste afín T(n) = C(alfa + beta n) de la exhaustiva, variar_n, C = 32 768",
+        rf"\newcommand{{\AjusteAlfa}}{{{miles(a / CB * 1e9, 0)}}}",
+        rf"\newcommand{{\AjusteBeta}}{{{miles(b / CB * 1e9, 0)}}}",
+        rf"\newcommand{{\AjusteRdos}}{{{miles(1 - residuo / total, 4)}}}",
+        rf"\newcommand{{\NsParMin}}{{{miles(min(y / (CB * x) for x, y in puntos) * 1e9, 0)}}}",
+        rf"\newcommand{{\NsParMax}}{{{miles(max(y / (CB * x) for x, y in puntos) * 1e9, 0)}}}",
+    ])
+
+
+ajuste_afin()
 escribir("cifras.tex", macros)
 
 def calidad(lote):

@@ -1,0 +1,147 @@
+\section{Comprensión y formalización}\label{sec:formalizacion}
+
+\subsection{De un ejemplo pequeño al caso general}\label{sec:ejemplo}
+
+Pensemos primero en dos ranuras, Rol y Formato, con dos opciones cada una: $R_1,R_2$ y $F_1,F_2$. Una
+configuración elige una opción de cada ranura, así que las configuraciones son $(R_1,F_1)$, $(R_1,F_2)$,
+$(R_2,F_1)$ y $(R_2,F_2)$: hay $2\times2=4$. Tomemos tres preguntas: $P_1$ acepta cualquier configuración,
+$P_2$ exige $R_1$ y $P_3$ exige $R_2$ y $F_2$. Escribimos $x(c,j)=1$ si la configuración $c$ cumple
+\emph{todas} las reglas de la pregunta $j$, y 0 en otro caso.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+Configuración & $x(c,1)$ & $x(c,2)$ & $x(c,3)$ & Aciertos & Precisión \\
+\midrule
+$(R_1,F_1)$ & 1 & 1 & 0 & 2 & 2/3 \\
+$(R_1,F_2)$ & 1 & 1 & 0 & 2 & 2/3 \\
+$(R_2,F_1)$ & 1 & 0 & 0 & 1 & 1/3 \\
+$(R_2,F_2)$ & 1 & 0 & 1 & 2 & 2/3 \\
+\bottomrule
+\end{tabular}
+\caption{Las 4 configuraciones por 3 preguntas forman $4\cdot3=12$ parejas (configuración, pregunta).
+Comprobado en \codigo{validar.py}, prueba 1. El cuaderno de Colab permite editar estas reglas
+(sección~\ref{sec:ejecucion}): si $P_2$ pasa a exigir $R_2$, los aciertos cambian a 1, 1, 2 y 3 y la ganadora
+pasa a ser $(R_2,F_2)$.}
+\label{tab:ejemplo}
+\end{table}
+
+Si probar cada pareja cuesta una consulta, examinarlas todas cuesta $4\cdot3=12$ consultas; recorriendo
+las filas en orden, el gasto acumulado es 3, 6, 9, 12. Con $B=6$ no siempre es posible saber cuál es la
+mejor en las tres preguntas. Aquí hay un empate a 2/3, y la regla de desempate (la primera en orden
+lexicográfico) elige $(R_1,F_1)$.
+
+\paragraph{Las cinco categorías.} El enunciado describe el texto instruccional en cinco categorías:
+\emph{Rol} (qué papel asume el modelo), \emph{Estrategia} (cómo aborda la tarea), \emph{Formato} (la forma
+de la respuesta), \emph{Verificación} (pedir que compruebe las restricciones) y \emph{Recordatorio}
+(reiterar instrucciones al final). Conservamos ese planteamiento. En el oráculo del curso las ranuras se
+llaman \codigo{rol}, \codigo{estrategia}, \codigo{formato}, \codigo{estilo} y \codigo{cierre}
+(\codigo{oraculo.py}, constante \codigo{RANURAS}): Verificación y Recordatorio se fundieron en Cierre, la
+única ranura que va después de la petición, y se añadió Estilo (puntuación y mayúsculas). El simulador,
+el cuaderno y los CSV usan esos nombres operativos. Cada ranura tiene ocho opciones. No suponemos que
+las ranuras actúan de forma independiente: el éxito exige cumplir todas las restricciones a la vez.
+
+\paragraph{Por qué $C$ es un producto.} Sea $O_i=\{1,\dots,k_i\}$ el conjunto de opciones de la ranura
+$i$. Una configuración es una tupla $c=(c_1,\dots,c_d)$ con $c_i\in O_i$, es decir, un elemento del producto
+cartesiano $\C=O_1\times\cdots\times O_d$. Por el principio de multiplicación, $|A\times B|=|A|\,|B|$;
+aplicándolo $d-1$ veces (inducción sobre $d$), $C=|\C|=\prod_{i=1}^d k_i$. En el caso del curso,
+$C=8^5=32\,768$: es la longitud de la lista de configuraciones que devuelve \codigo{espacio()} en el oráculo.
+
+\subsection{Notación}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Símbolo & Significado \\
+\midrule
+$d$ & Número de ranuras; en el caso del curso $d=5$ (Rol, Estrategia, Formato, Estilo, Cierre). \\
+$k_i$, $O_i$ & Número de opciones de la ranura $i$ y su conjunto $O_i=\{1,\dots,k_i\}$. Caso del curso: $k_i=8$. \\
+$\C$, $C$ & Conjunto de configuraciones $\C=O_1\times\cdots\times O_d$ y su tamaño $C=|\C|=\prod_i k_i=32\,768$. \\
+$n$ & Número de instancias de búsqueda; $n=100$ (partición \codigo{busqueda}). La validación tiene 87 (\codigo{validacion}). \\
+$A_{j,i}$ & Conjunto de opciones de la ranura $i$ que la instancia $j$ permite ($A_{j,i}\subseteq O_i$). \\
+$x(c,j)$ & 1 si $c_i\in A_{j,i}$ para toda $i$ (todo-o-nada); 0 en otro caso. \\
+$B$ & Máximo de consultas nuevas en una búsqueda. Es editable; usamos $B=10\,000$ (tope del cuaderno) y $B=8C=262\,144$ (presupuesto amplio). \\
+$m_j$ & Consultas que recibió la configuración $c_j$; $Q=\sum_{j=1}^{C}m_j\le B$. \\
+$c^*$ & Configuración ganadora que devuelve un método, o «sin ganador». \\
+$n_0$ & Tamaño de la primera muestra en las rondas; $n_0=2$. \\
+$a_0$, $a_r$, $t_r$ & Candidatas iniciales de las rondas, activas en la ronda $r$ y tamaño acumulado de su muestra. \\
+$m$ & Muestra fija de la búsqueda local ($m=n$) y del reparto uniforme ($m=\lfloor B/C\rfloor$). \\
+$L$ & Límite de pasadas de la búsqueda local; $L=10$. (El enunciado usa $I$ para las instancias; para no confundir, las pasadas se llaman $L$.) \\
+$P_\ell$ & Nodos del nivel $\ell$ del árbol: $P_\ell=\prod_{i=1}^{\ell}k_i$. \\
+$Q$, $A$, $H$ & Consultas nuevas, revisiones de reglas (solo en la poda) y hojas evaluadas. \\
+\bottomrule
+\end{tabularx}
+\caption{Notación.}
+\label{tab:notacion}
+\end{table}
+
+\subsection{Entrada, salida y objetivo}\label{sec:contrato}
+
+\begin{sloppypar}
+\begin{description}[leftmargin=1.2em]
+\item[Entrada.] Los tamaños $(k_1,\dots,k_d)$; las $n$ instancias, cada una con sus conjuntos permitidos
+$(A_{j,1},\dots,A_{j,d})$; el presupuesto $B$; y los parámetros del método ($n_0$, $m$, $L$). Es una
+representación compacta: las $C$ configuraciones no se listan, se generan.
+\item[Salida.] Una configuración ganadora $c^*\in\C$ o el aviso «sin ganador»; el registro de consultas,
+del que se obtiene la asignación $m_j$ que pide el enunciado; los aciertos de $c^*$ y el tamaño de la
+muestra con que se eligió; las consultas gastadas $Q$ y el sobrante $B-Q$; y un estado: completo,
+convergencia, límite de pasadas, presupuesto agotado o sin ganador.
+\item[Objetivo.] El objetivo de aplicación, como dice el enunciado, es obtener alta precisión esperada
+$\Acc(c^*)$ con a lo sumo $B$ consultas. Para comparar métodos usamos como referencia el máximo de la
+precisión sobre las $n$ instancias,
+\[
+\widehat{\Acc}_n(c)=\frac1n\sum_{j=1}^{n}x(c,j),\qquad\text{con}\qquad Q=\sum_{j=1}^{C}m_j\le B .
+\]
+Los métodos exactos certifican ese máximo si completan el recorrido; las heurísticas eligen según su propia
+muestra. Comparamos además el gasto entre métodos y aplicamos la regla de desempate de cada algoritmo.
+\item[Si se agota el presupuesto.] Ningún método paga una muestra que no puede completar. Cada uno
+retorna la mejor configuración completamente evaluada y el estado correspondiente; los exactos, en ese
+caso, no certifican el óptimo. Si ni la primera muestra cabe, retornan «sin ganador» con aciertos 0,
+muestra efectivamente evaluada 0, $Q=0$ y sobrante $B$; la precisión de selección queda sin valor.
+\codigo{validar.py} lo comprueba por separado para la exhaustiva, la poda y la búsqueda local con
+$k=(2,2,1,1,1)$, $n=3$ y $B=2$, y comprueba que con $B=3$ la exhaustiva sí paga una hoja.
+\end{description}
+\end{sloppypar}
+
+\subsection{Cuatro precisiones distintas}\label{sec:precisiones}
+
+\begin{enumerate}
+\item \textbf{Precisión de selección}: aciertos de la ganadora en la muestra con que el método decidió,
+divididos entre el tamaño de esa muestra.
+\item \textbf{Precisión de búsqueda (sobre $n$)}: aciertos de la ganadora en las $n$ instancias de búsqueda,
+divididos entre $n$. Se calcula después de elegir, con la tabla de la exhaustiva de referencia.
+\item \textbf{Precisión de validación}: aciertos en las 87 instancias de validación, que se reservan hasta
+después de elegir la ganadora y no se usan al buscar; cuestan 87 consultas por ganadora, fuera de $B$.
+\item \textbf{Precisión esperada} $\Acc_{\mathrm{fut}}(c)=\mathbb{E}_J[x(c,J)]$ respecto de la distribución que
+genera las instancias. Con un modelo real es desconocida; en el simulador se calcula exactamente
+(sección~\ref{sec:modelo}).
+\end{enumerate}
+
+Condicionada a las preferencias de la semilla y a la ganadora, la precisión de validación es una estimación
+sin sesgo de la cuarta, siempre que no se use para volver a elegir~\cite{dwork}. El sesgo de selección puede
+inflar las dos primeras, aunque no en todas las corridas. En el caso principal, el reparto uniforme elige con
+8 instancias una configuración con precisión de selección \UniformeSeleccion, pero su precisión sobre $n$
+es \UniformeBusqueda{} y la esperada \UniformeEsperada{} (tabla~\ref{tab:principal}). Incluso el óptimo
+exacto sobre $n=100$ sobreajusta: su precisión sobre $n$ es \ExactaBusqueda{} y la esperada
+\ExactaEsperada{} (sección~\ref{sec:res-principal}).
+
+\subsection{Cuatro unidades de costo}\label{sec:unidades}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lXl}
+\toprule
+Unidad & Qué cuenta & Dónde se registra \\
+\midrule
+Consulta nueva & Evaluar por primera vez una pareja $(c,j)$: en el oráculo, una generación del modelo en GPU; en el simulador, una llamada a \codigo{cumple}. Es la única unidad que descuenta de $B$. & \codigo{consultas} \\
+Lectura de caché & Volver a usar una pareja ya consultada. No descuenta de $B$, igual que la caché del oráculo. & \codigo{lecturas\_memoria} \\
+Revisión de regla & Preguntar «¿$v\in A_{j,i}$?» para calcular la cota $U(p)$ de un prefijo en la poda. No evalúa una configuración completa ni descuenta de $B$. & \codigo{revisiones\_reglas\_cota} \\
+Segundo de CPU & Tiempo de pared medido con \codigo{time.perf\_counter} alrededor de la búsqueda; la generación de instancias, la validación y el dibujo se miden aparte. & \codigo{tiempo\_s} \\
+\bottomrule
+\end{tabularx}
+\caption{Unidades de costo. Las tres primeras son conteos exactos que dependen solo de la entrada y del
+método; la cuarta depende de la máquina. Ninguna se suma con otra.}
+\label{tab:unidades}
+\end{table}

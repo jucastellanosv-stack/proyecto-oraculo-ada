@@ -1,0 +1,93 @@
+\section{Reducción desde Cobertura Máxima}\label{sec:reduccion}
+
+Una reducción transforma, en tiempo polinomial, cada entrada de un problema $X$ en una entrada de otro
+problema $Y$ con la misma respuesta. Si $X$ es NP-difícil, entonces $Y$ también lo es.
+
+\paragraph{Por qué el mapeo del enunciado no basta.} (1) Contar reglas cubiertas no es contar instancias
+con todas sus reglas cumplidas: una instancia de dos reglas con una sola cumplida vale cero. (2) Elegir $k$
+subconjuntos libremente no es escoger una opción en cada una de cinco ranuras fijas. (3) $B$ cuenta
+consultas al evaluador y $k$ cuenta subconjuntos elegidos: son recursos distintos. (4) Con $d=5$ fijo y
+opciones listadas, probar todas las combinaciones cuesta $O(n\prod k_i)$, polinomial en el tamaño de la
+entrada (en el caso del curso, 3\,276\,800 comprobaciones): esa versión no es NP-difícil, salvo que P $=$ NP.
+
+\begin{definicion}[Cobertura Máxima, versión de decisión]
+Entrada: un universo $U$ y subconjuntos $S_1,\dots,S_M\subseteq U$, listados explícitamente, y enteros no
+negativos $k$, $q$. Pregunta: ¿existe $T\subseteq\{1,\dots,M\}$ con $|T|\le k$ y $\bigl|\bigcup_{t\in T}S_t\bigr|\ge q$? Es
+NP-completo: con $q=|U|$ es la versión de decisión de Cobertura de Conjuntos~\cite{karp,garey}.
+\end{definicion}
+
+\begin{definicion}[Configuración disyuntiva generalizada, versión de decisión]
+Entrada: un número $d\ge1$ de ranuras, cada una con opciones $\{1,\dots,M\}$; $n\ge1$ instancias, cada una con
+un conjunto $R_j\subseteq\{1,\dots,M\}$; un entero $q\ge0$. La instancia $j$ acierta con la configuración
+$c=(c_1,\dots,c_d)$ si alguna opción elegida está en $R_j$: $x(c,j)=1\iff\exists i: c_i\in R_j$. Pregunta: ¿existe
+$c$ con $\sum_jx(c,j)\ge q$?
+\end{definicion}
+
+\paragraph{Construcción $f$.} Dada $(U,S_1,\dots,S_M,k,q)$: los casos triviales se resuelven antes de
+construir. Si $q=0$, la respuesta es sí; si $q>|U|$, o si $q\ge1$ y $\min(k,M)=0$, es no. En esos casos se produce
+una instancia fija con esa respuesta: una ranura con una opción, una instancia y umbral 1, donde la instancia
+acepta esa opción (sí) o ninguna (no). Si $k>M$, se reemplaza $k$ por $M$ (más conjuntos no agregan opciones
+distintas). Con $1\le k\le M$ y $1\le q\le|U|$: se crean $d=k$ ranuras con opciones $\{1,\dots,M\}$ (la opción $t$
+representa al conjunto $S_t$), una instancia por cada elemento $u\in U$ con $R_u=\{t: u\in S_t\}$, y el mismo
+umbral $q$.
+
+\paragraph{Tamaño polinomial.} La salida tiene $k\le M$ ranuras de $M$ opciones y $|U|$ instancias, cada una
+con una lista de a lo sumo $M$ índices: $O\bigl((k+|U|)M\bigr)$ símbolos de $O(\log(M+1))$ bits, más la
+codificación del umbral; es polinomial en el tamaño de la entrada de Cobertura Máxima. Nunca se enumeran
+las $M^k$ configuraciones. Además, evaluar una configuración cuesta $O(k|U|)$ consultas a una tabla de
+pertenencia, así que una configuración es un certificado verificable en tiempo polinomial: el problema está
+en NP.
+
+\begin{teorema}\label{teo:cobertura}
+$(U,S,k,q)$ es una instancia «sí» de Cobertura Máxima si y solo si $f(U,S,k,q)$ es una instancia «sí» del
+problema disyuntivo generalizado. Por tanto, este problema es NP-completo y su versión de optimización es
+NP-difícil.
+\end{teorema}
+\begin{proof}
+Los casos triviales se cumplen por construcción. En el caso general, para toda configuración $c$ sea
+$\mathrm{set}(c)=\{c_1,\dots,c_k\}$ el conjunto de valores distintos. La instancia $u$ acierta si y solo si
+$\exists i: u\in S_{c_i}$, es decir, si y solo si $u\in\bigcup_{t\in\mathrm{set}(c)}S_t$. Luego
+\[
+\textstyle\sum_u x(c,u)=\bigl|\bigcup_{t\in\mathrm{set}(c)}S_t\bigr|.\qquad(\ast)
+\]
+($\Rightarrow$) Sea $T$ con $|T|\le k$ y $|\bigcup_TS_t|\ge q\ge1$; entonces $T\neq\emptyset$. Escribimos
+$T=\{t_1,\dots,t_r\}$ con $1\le r\le k$ y definimos $c=(t_1,\dots,t_r,t_r,\dots,t_r)$, repitiendo el último hasta completar
+$k$ posiciones. Entonces $\mathrm{set}(c)=T$ y, por $(\ast)$, $c$ tiene al menos $q$ aciertos. ($\Leftarrow$) Sea $c$
+con al menos $q$ aciertos. Tomamos $T=\mathrm{set}(c)$, que tiene a lo sumo $k$ elementos; por $(\ast)$,
+$|\bigcup_TS_t|\ge q$. Como $f$ se calcula en tiempo polinomial, Cobertura Máxima $\le_p$ problema
+disyuntivo generalizado.
+\end{proof}
+
+\paragraph{Hipótesis y alcance.} La construcción es válida porque (i) el número de ranuras $d=k$ es parte
+de la entrada; (ii) las opciones y las reglas se dan explícitamente (reglas de caja blanca); y (iii) la regla de
+cada instancia es disyuntiva: basta una opción elegida que contenga al elemento. El presupuesto $B$ no
+interviene: la reducción mide la dificultad combinatoria de encontrar el óptimo aun conociendo todas las
+reglas, no la de identificarlo con pocas consultas a una caja negra como el oráculo. Por eso la afirmación se
+limita a esa versión generalizada: no se aplica directamente a nuestro simulador, cuyas reglas son
+conjuntivas (acertar exige satisfacer \emph{todas} las restricciones), ni al caso del curso con $d=5$ fijo.
+\codigo{validar.py} comprueba la equivalencia por fuerza bruta en 30 instancias pequeñas y para todo
+umbral $q$.
+
+\paragraph{Complemento: reglas conjuntivas con $d$ variable.} El tipo de regla del propio simulador
+también es NP-difícil cuando $d$ es parte de la entrada, por reducción desde MAX-CUT sin pesos~\cite{garey}:
+dado un grafo simple no dirigido $G=(V,E)$ y un entero $q$, ¿existe un corte con al menos $q$ aristas? Se crean
+$d=|V|$ ranuras binarias y, por cada arista $\{u,v\}$, dos instancias: una exige $c_u=1$ y $c_v=0$, y la otra
+$c_u=0$ y $c_v=1$; las demás ranuras permiten todo. Es exactamente la forma de las instancias del generador
+(ranuras restringidas a una opción). Si la arista está cortada ($c_u\neq c_v$), acierta exactamente una de sus
+dos instancias; si no, ninguna. Así, $\sum_jx(c,j)$ es igual al tamaño del corte definido por $c$ y las dos
+direcciones son inmediatas; los casos triviales ($E=\emptyset$, $q=0$) se resuelven antes. La construcción
+tiene $2|E|$ instancias de $|V|$ conjuntos, es polinomial, y \codigo{validar.py} la verifica en 25 grafos.
+
+\paragraph{Qué queda demostrado exactamente.}
+\begin{enumerate}
+\item La versión \emph{disyuntiva generalizada} con $d$ variable es NP-completa en su forma de decisión y
+NP-difícil en su forma de optimización (teorema~\ref{teo:cobertura}, desde Cobertura Máxima).
+\item La versión \emph{conjuntiva} con $d$ variable, que es el tipo de regla del simulador, es NP-difícil
+(desde MAX-CUT).
+\item Con $d=5$ fijo y reglas explícitas, el problema es polinomial por fuerza bruta ($O(n\prod k_i)$); su
+dificultad práctica es el número de consultas al modelo, no la complejidad combinatoria.
+\item La variante con temperatura queda contemplada como una ranura adicional: no cambia las
+construcciones, que ya admiten cualquier $d$.
+\end{enumerate}
+Ambas reducciones prueban dureza en el peor caso sobre lotes explícitos; no dicen nada de la dificultad
+media de nuestro generador.

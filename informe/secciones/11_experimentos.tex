@@ -1,0 +1,290 @@
+\section{Experimentos reproducibles}\label{sec:experimentos}
+
+\subsection{Diseño}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+Escenario (\codigo{escenario}) & $k$ & $C$ & $n$ & $B$ heurísticas \\
+\midrule
+\codigo{variar\_n} & $(8,8,8,8,8)$ & 32\,768 & 20, 40, 60, 80, 100 & $8C=262\,144$ \\
+\codigo{variar\_C} & ver tabla~\ref{tab:C} & 2\,048, 4\,096, 8\,192, 16\,384, 32\,768 & 100 & $8C$ \\
+\codigo{temperatura} & $(8,8,8,8,8,3)$ & 98\,304 & 100 & $8C=786\,432$ \\
+\codigo{cuaderno} & $(8,8,8,8,8)$ & 32\,768 & 100 & 10\,000 \\
+\codigo{presupuesto} & $(8,8,8,8,8)$ & 32\,768 & 100 & 10\,000; $2^{15},\dots,2^{19}$ \\
+\bottomrule
+\end{tabular}}
+\caption{Escenarios de la campaña principal (\codigo{resultados/}). La campaña \codigo{resultados/anterior/}
+repite los parámetros del informe anterior solo para el cotejo de la sección~\ref{sec:cotejo}.}
+\label{tab:diseno}
+\end{table}
+
+Usamos las semillas 11, 22, 33, 44 y 55; $n_0=2$, $m=n$ en la búsqueda local, $L=10$ y 87 instancias de
+validación. El barrido principal de $n$ tiene cinco tamaños crecientes, como pide el enunciado. La exhaustiva y
+la poda se ejecutan con límite $Cn$, así que sus consultas no se comparan bajo el mismo $B$ de las heurísticas.
+Al variar $C$ también cambian los tamaños de las ranuras y la dificultad de las reglas generadas.
+
+\paragraph{Medición del tiempo.} Usamos \codigo{time.perf\_counter()}~\cite{perfcounter}, un reloj de pared
+de alta resolución, con ejecución en CPU. Cada búsqueda se ejecuta tres veces sobre la misma entrada (con
+memoria nueva en cada repetición) y se guarda la mediana; las tablas promedian esas medianas sobre las
+cinco semillas, que son cinco entradas distintas. El reloj de búsqueda (\codigo{tiempo\_s}) cubre cada
+búsqueda con sus estructuras y cotas; la generación de instancias (\codigo{tiempo\_generacion\_s}), la
+evaluación de la validación (\codigo{tiempo\_validacion\_s}) y el dibujo de las figuras se miden aparte. El
+tiempo de la exhaustiva incluye construir la tabla que luego sirve de referencia. En la última corrida, la
+campaña principal tardó 147 s de pared: 143,8 s de búsqueda, 0,05 s de generación, 0,01 s de validación y
+2,0 s de dibujo (\codigo{resultados/entorno.json}, campo \codigo{tiempos\_campana\_s}). Entorno: CPython
+3.13.18 en Linux x86\_64 con 4 CPU y Matplotlib 3.10.9. Son mediciones de pared en CPU, sensibles a la carga y
+al intérprete; no son tiempos de GPU ni de un modelo real.
+
+\paragraph{De dónde sale cada número.} Cada fila de \codigo{resultados/experimentos.csv} queda identificada
+por escenario, $k$, $n$, $B$, semilla y método, y guarda límite, consultas, sobrante, revisiones, ramas podadas,
+lecturas de memoria, configuraciones consultadas, máx $m_c$, estado, configuración elegida (índices desde 0),
+aciertos y muestra de selección, las cuatro precisiones, costo de validación, costo de referencia compartida y
+los tres relojes. \codigo{resumen\_promedios.csv} promedia las cinco semillas. Las tablas de resultados y las
+cifras experimentales citadas en el texto se generan con \codigo{tablas\_informe.py} a partir de esos
+archivos (\codigo{informe/fuente/tablas/cifras.tex} anota, junto a cada cifra, el escenario, $k$, $n$, $B$ y el
+método de donde sale); la tabla de diseño y los planes de rondas salen de los parámetros. Fuera de las
+columnas de tiempo, los CSV regenerados coinciden celda por celda con los de la versión anterior (445 y 300
+filas; \codigo{pruebas/comparar\_campanas.py}).
+
+\subsection{\texorpdfstring{Resultados para $C=32\,768$ y $n=100$}{Resultados para C = 32 768 y n = 100}}\label{sec:res-principal}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{\input{fuente/tablas/tabla_principal}}
+\caption{Promedios de cinco semillas, caso del curso con presupuesto amplio para las heurísticas
+($B=8C=262\,144$). La referencia exhaustiva cuesta 3\,276\,800 consultas fuera de $B$, compartidas por todos los
+métodos, y cada ganadora usa 87 consultas de validación.}
+\label{tab:principal}
+\end{table}
+
+La poda alcanzó el mismo óptimo que la exhaustiva en las cinco semillas con el 4,8\,\% de sus consultas
+(\PodaConsultas; en promedio \PodaHojas{} hojas) y \PodaRevisiones{} revisiones de reglas, el 14\,\% de su cota
+468\,000. Las rondas completaron su plan de 247\,808 consultas y la búsqueda local gastó \LocalConsultas; ambas
+eligieron el óptimo sobre $n$ en \RondasOptimos{} de las cinco semillas. El reparto uniforme, con $m=8$, eligió
+mal: precisión de selección \UniformeSeleccion, pero \UniformeBusqueda{} sobre $n$ y \UniformeEsperada{} en
+esperanza.
+
+\paragraph{Sobreajuste del óptimo exacto.} Para $n=100$, la ganadora exacta promedió \ExactaBusqueda{}
+sobre la muestra, pero su precisión esperada es \ExactaEsperada{} y en validación obtuvo \ExactaReserva. En los
+25 lotes del barrido de $n$, el desempate lexicográfico nunca eligió la configuración de todas las opciones
+preferidas, que vale 0,116 en esperanza: esa configuración igualó el máximo empírico en cuatro lotes (semilla
+55, $n=20$ a 80) y quedó por debajo en los otros 21. Con 32\,768 candidatas y precisiones cercanas al 10\,\%,
+varias configuraciones subóptimas aciertan por azar algunas instancias más; la búsqueda entre muchas
+candidatas favorece las fluctuaciones de la muestra. La búsqueda local, con \LocalEsperada{} esperado, queda
+casi al nivel de la exhaustiva. Es la advertencia del repositorio: «decidir cuántas medir es parte del
+problema».
+
+\subsection{\texorpdfstring{Con el tope del cuaderno: $B=10\,000$}{Con el tope del cuaderno: B = 10 000}}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{\input{fuente/tablas/tabla_cuaderno}}
+\caption{Escenario cuaderno: $C=32\,768$, $n=100$, $B=10\,000$. La primera fila es la referencia exhaustiva
+(límite $Cn$) del escenario \codigo{variar\_n} con $n=100$, que usa la misma instancia. El reparto uniforme no
+tiene ganador porque $m=\lfloor10\,000/32\,768\rfloor=0$.}
+\label{tab:cuaderno}
+\end{table}
+
+Con el presupuesto realista del curso, el reparto uniforme y las rondas sobre todo el espacio no pueden ni
+empezar. La búsqueda aleatoria del cuaderno gastó las 10\,000 consultas en 100 configuraciones y obtuvo
+0,078 sobre $n$. Las rondas sobre una muestra de 1\,024 candidatas gastaron 7\,744 y obtuvieron 0,084. La
+búsqueda local gastó en promedio 7\,680, obtuvo 0,106 sobre $n$ y 0,070 en esperanza, y en una semilla (33)
+se detuvo por presupuesto. Es decir, con menos del 0,3\,\% de las consultas de la exhaustiva alcanzó casi su
+misma precisión esperada. En nuestro simulador las ranuras actúan de forma casi independiente en
+esperanza, lo que favorece a la búsqueda por coordenadas; con el oráculo real, donde las ranuras
+interactúan, la ventaja puede ser menor.
+
+\subsection{\texorpdfstring{Crecimiento al variar $n$ y contraste con la teoría}{Crecimiento al variar n y contraste con la teoría}}\label{sec:var-n}
+
+\begin{table}[H]
+\centering\small
+\input{fuente/tablas/tabla_n}
+\caption{$C=32\,768$; heurísticas con $B=8C$. La columna tiempo/$(Cn)$ es el tiempo medido por pareja, en
+nanosegundos.}
+\label{tab:n}
+\end{table}
+
+\paragraph{Predicción y medición.} La deducción de la sección~\ref{sec:eficiencia-exacta} predice para la
+exhaustiva $C(\alpha+n\beta)\le T\le C(\alpha+n(\beta+\gamma d))$: una recta en $n$ con ordenada positiva (el costo
+$\alpha$ por hoja) y pendiente proporcional a $C$. El ajuste por mínimos cuadrados de
+$T(n)=C(\alpha+\beta n)$ a los cinco puntos da $\alpha\approx\AjusteAlfa$\,ns por hoja y
+$\beta\approx\AjusteBeta$\,ns por pareja, con $R^2=\AjusteRdos$. Por eso el tiempo por pareja baja de
+\NsParMax{} a \NsParMin\,ns al crecer $n$ (el costo por hoja se reparte entre más parejas) y la razón
+$t_{100}/t_{20}=\RazonTiempoExacta$ queda algo por debajo de la razón de conteos $Cn$, que es
+\RazonConteoExacta: el término dominante es lineal en $n$, como predice $\Theta(Cn)$, aunque una medición
+finita no demuestra por sí sola un comportamiento asintótico. La tabla~\ref{tab:teoria-n} hace el mismo
+contraste para cada método con el conteo que gobierna su tiempo.
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{\begin{minipage}{1.18\linewidth}\centering\input{fuente/tablas/tabla_teoria_n}\end{minipage}}
+\caption{Tiempo frente a $n$ y conteo teórico de cada método ($C=32\,768$, $B=8C$). La columna ns/unidad es el
+tiempo medio dividido entre el conteo; si se mantiene aproximadamente constante, el tiempo crece como el
+conteo deducido. El rango de la exhaustiva muestra la dispersión entre semillas (mínimo y máximo de las
+medianas).}
+\label{tab:teoria-n}
+\end{table}
+
+\paragraph{Lectura por método.} Sin poda, el conteo es exactamente $32\,768\,n$. Las consultas de la poda
+dependen de los datos: crecieron hasta $n=80$ y bajaron con $n=100$, cuando el primer buen resultado permitió
+podar más; su tiempo por unidad (consulta o revisión) se mantiene en el mismo orden que el de la exhaustiva.
+Las heurísticas no crecen en proporción a $Cn$. El reparto uniforme usa siempre $m=8$, de modo que su
+conteo $Cm$ y su tiempo no cambian con $n$ (razón de tiempos \RazonTiempoUniforme). Las rondas cambian su
+gasto hasta que las limitan $n$ o $B$ (razón de conteos \RazonConteoRondas, de tiempos \RazonTiempoRondas).
+El gasto de la búsqueda local crece tanto por el costo $n$ de cada configuración ($m=n$) como por el número de
+configuraciones visitadas, que en promedio fue 57; 59,8; 62,6; 68,2 y 85,8; para $L$ y aridades fijas su cota es
+lineal en $n$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig1_tiempo_vs_n.png}
+\caption{Tiempo medio de búsqueda frente a $n$. Eje $x$: instancias de búsqueda. Eje $y$: segundos (mediana de
+3, promedio de 5 semillas), escala logarítmica. Fijo: $C=32\,768$; las heurísticas usan $B=8C$ y los exactos el
+límite $Cn$. La línea discontinua es el ajuste $a\cdot Cn$ por mínimos cuadrados a la exhaustiva: los puntos
+quedan cerca de ella, lo que es compatible con crecimiento lineal en este rango.}
+\label{fig:tiempo-n}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig2_consultas_vs_n.png}
+\caption{Consultas nuevas medias frente a $n$ (escala logarítmica). Fijo: $C=32\,768$. Exhaustiva y poda usan
+el límite $Cn$; las heurísticas, $B=262\,144$ (línea punteada). La exhaustiva sigue exactamente $32\,768\,n$.}
+\label{fig:consultas-n}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig3_precision_vs_n.png}
+\caption{Precisión media sobre las $n$ instancias de la configuración elegida. Fijo: $C=32\,768$; heurísticas
+con $B=8C$. Exhaustiva y poda coinciden (curva gruesa). El eje vertical se ajusta a los datos y siempre
+incluye el cero. Con $n$ pequeño la precisión sobre $n$ es más optimista porque es más fácil acertar por azar
+todas las instancias de una muestra corta.}
+\label{fig:precision-n}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig4_revisiones_vs_n.png}
+\caption{Revisiones de reglas de la poda frente a $n$ (escala logarítmica). Fijo: $C=32\,768$. La línea
+discontinua es la cota $n\sum_{\ell<d}P_\ell=4\,680\,n$; las revisiones medidas quedan entre el 7,5 y el 14,4\,\% de
+ella.}
+\label{fig:revisiones-n}
+\end{figure}
+
+\subsection{\texorpdfstring{Efecto de $C$}{Efecto de C}}
+
+\begin{table}[H]
+\centering\small
+\input{fuente/tablas/tabla_C}
+\caption{$n=100$, $B=8C$. La referencia consume exactamente $Cn$ consultas. La brecha es la diferencia media
+de precisión sobre $n$ entre el óptimo y la configuración elegida por rondas.}
+\label{tab:C}
+\end{table}
+
+Con $n$ fijo, el tiempo por pareja de la exhaustiva se mantiene casi constante al multiplicar $C$ por 16
+(tabla~\ref{tab:C}): el tiempo crece en proporción a $C$, como predice $\Theta(Cn)$. Las dos mediciones del
+punto $C=32\,768$, $n=100$ (tablas~\ref{tab:n} y~\ref{tab:C}) son corridas independientes de la misma entrada;
+su diferencia es la variación del reloj de pared.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig5_tiempo_vs_C.png}
+\caption{Tiempo medio frente a $C$ en escala log-log. Fijo: $n=100$; $B=8C$ para las heurísticas. En log-log,
+una recta de pendiente 1 indica crecimiento lineal. Los puntos de la exhaustiva quedan cerca del ajuste
+$a\cdot Cn$, lo que es compatible con $\Theta(Cn)$ en este rango.}
+\label{fig:tiempo-C}
+\end{figure}
+
+\subsection{Variante con temperatura}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{\input{fuente/tablas/tabla_temperatura}}
+\caption{Variante con temperatura: $C=98\,304$, $n=100$, heurísticas con $B=8C=786\,432$.}
+\label{tab:temperatura}
+\end{table}
+
+La poda resultó aquí muy eficaz: 18\,120 consultas frente a 9\,830\,400, porque el primer buen resultado permite
+descartar casi todos los subárboles. Las rondas obtuvieron el óptimo sobre $n$ en cuatro de cinco semillas; la
+búsqueda local, en una.
+
+\subsection{Mismo presupuesto para todos los métodos}\label{sec:mismoB}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{\input{fuente/tablas/tabla_presupuesto}}
+\caption{$C=32\,768$, $n=100$, mismas instancias y semillas para todos los métodos. Precisión media sobre $n$
+(el óptimo es 0,116). «---»: sin ganador. La calidad frente al óptimo de estas mismas corridas está en la
+tabla~\ref{tab:calidad-B}.}
+\label{tab:presupuesto}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig6_presupuesto.png}
+\caption{Precisión sobre $n$ con el mismo presupuesto. Eje $x$: $B$ en escala $\log_2$, desde el tope del
+cuaderno (10\,000) hasta $2^{19}$. Fijo: $C=32\,768$, $n=100$, semillas 11 a 55. La leyenda indica para qué $B$
+quedan sin ganador el reparto uniforme ($B<C$) y las rondas sobre todo el espacio ($B<Cn_0=65\,536$).}
+\label{fig:presupuesto}
+\end{figure}
+
+Lectura de la tabla~\ref{tab:presupuesto} y de la figura~\ref{fig:presupuesto}, válida para este simulador y
+estas semillas:
+\begin{itemize}
+\item El reparto uniforme nunca supera a los demás. Con $B=65\,536$ empata con las rondas, porque la única
+ronda que estas pagan es un reparto uniforme con $m=2$.
+\item Las rondas (reparto adaptativo) aprovechan mejor el mismo presupuesto a medida que crece, y desde
+$B=8C$ completan su plan y dejan el sobrante sin usar. Con $B=8C$, el reparto adaptativo alcanza 0,108 sobre $n$
+frente a 0,078 del uniforme: con el mismo $B$, gastar más en las candidatas prometedoras rinde más que repartir
+por igual. Es la evidencia cuantitativa que pide el enunciado sobre cuál esquema aprovecha mejor un mismo $B$.
+\item Las rondas sobre una muestra funcionan desde $B=10\,000$ y mejoran con $a_0$.
+\item La búsqueda local alcanza casi el óptimo con menos de 9\,000 consultas en promedio en todos los
+presupuestos. Con $B=10\,000$, cuatro búsquedas convergieron y una (semilla 33) agotó el saldo; con
+presupuesto amplio esa semilla llega a 14\,500.
+\end{itemize}
+
+\subsection{Empates, dispersión y condiciones que favorecen a cada método}
+
+\paragraph{Empates.} El criterio todo-o-nada produce muchos empates, sobre todo con muestras cortas: en la
+primera ronda con $t_0=2$ casi todas las candidatas aciertan 0, 1 o 2, y el desempate lexicográfico decide
+cuáles sobreviven. Por eso las rondas eligen siempre la configuración de menor índice entre las empatadas, y
+la exhaustiva y la poda coinciden también en el desempate (proposición~\ref{prop:poda}).
+
+\paragraph{Dispersión.} Entre semillas, el tiempo de la exhaustiva varía poco (rango de la
+tabla~\ref{tab:teoria-n}); las consultas de la poda y de la búsqueda local, en cambio, dependen de los datos:
+la local gasta entre 6\,400 y 14\,500 consultas con presupuesto amplio según cuántas pasadas necesite (2 a 5).
+Las precisiones medias se basan en cinco semillas, así que una diferencia de 0,01 sobre $n=100$ equivale a una
+instancia y no debe leerse como una ventaja general.
+
+\paragraph{Condiciones que favorecen a cada método.} La exhaustiva es preferible cuando $Cn$ cabe en el
+presupuesto y se necesita certificar el óptimo del lote. La poda, cuando las reglas son visibles y una buena
+hoja aparece pronto (caso favorable de la tabla~\ref{tab:casos-poda}); empeora si muchas instancias permiten
+todo en las primeras ranuras. Las rondas, cuando $B\ge Cn_0$ y las diferencias entre candidatas se ven con
+pocas instancias; pierden cuando la mejor configuración parece mala en la primera muestra
+(tabla~\ref{tab:traza-rondas}). La búsqueda local, cuando el presupuesto es pequeño y las ranuras actúan de
+forma casi independiente, como en este simulador; falla cuando la mejora exige cambiar dos ranuras a la vez
+(contraejemplo de la sección~\ref{sec:local}). El reparto uniforme solo conviene cuando $m$ es grande,
+porque su cota aditiva $(n-m)/n$ solo se vuelve útil cuando $m$ se acerca a $n$.
+
+\subsection{Cotejo con el informe anterior}\label{sec:cotejo}
+
+\begin{table}[H]
+\centering\small
+\input{fuente/tablas/tabla_cotejo}
+\caption{Cifras publicadas en el informe anterior comparadas con la campaña \codigo{resultados/anterior/}, que
+usa sus parámetros. Los valores $C=144$, $n=150$ y $B=1\,152$ identifican su punto base; cada fila de
+\codigo{resultados/anterior/cotejo\_pdf.csv} identifica su propio escenario.}
+\label{tab:cotejo}
+\end{table}
+
+La campaña de cotejo mantiene $C=144$ con $n\in\{25,50,100,150,300\}$; $n=150$ con $C\in\{32,72,144,324,1\,024\}$; la
+temperatura ($144\cdot3=432$, con $432\cdot150=64\,800$ consultas exhaustivas) y el escenario $(4,4,4,6,10)$
+($3\,840\cdot150=576\,000$); su exhaustiva base costó $144\cdot150=21\,600$. Los 56 valores no temporales
+seleccionados coinciden al redondeo publicado: consultas, revisiones de la poda, precisiones sobre $n$ y de
+reserva, la brecha de $C=72$, la variante de temperatura y el escenario de 3\,840. Esto indica que la
+reconstrucción se comporta como el código original en los casos reportados, aunque no prueba que sea
+idéntica. Los 20 tiempos no se comparan porque dependen de la máquina.
