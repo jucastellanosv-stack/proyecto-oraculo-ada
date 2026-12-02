@@ -320,6 +320,58 @@ for nombre, metodo, campo, escala, dec in [
              if campo == "optimos" else num(r, campo) * escala)
     macros.extend([f"% variar_n, k={r['k']}, n={r['n']}, B heurístico={B}, límite={r['limite']}, {metodo}",
                    rf"\newcommand{{\{nombre}}}{{{miles(valor, dec)}}}"])
+# El cociente de medias pondera cada operación por igual entre las semillas.
+def teoria_n():
+    lineas = [r"\begin{tabular}{lrrrrrr}", r"\toprule",
+              r"Método & $n$ & Consultas & $A$ & Media (ms) & ns/unidad & Rango (ms) \\",
+              r"\midrule"]
+    razones = []
+    sufijos = {"Exhaustiva": "Exacta", "Con poda": "Poda", "Uniforme": "Uniforme",
+               "Rondas": "Rondas", "Local": "Local"}
+    for metodo, sufijo in sufijos.items():
+        puntos = []
+        for n in sorted({int(r["n"]) for r in resumen if r["escenario"] == "variar_n"}):
+            r = fila(resumen, "variar_n", CB, n, metodo, FACTOR_8C)
+            consultas = num(r, "consultas")
+            revisiones = 0
+            rango = "---"
+            tiempo = num(r, "tiempo_s")
+            if metodo == "Exhaustiva":
+                consultas = CB * n
+                muestras = [num(f, "tiempo_s") * 1000 for f in corridas
+                            if f["escenario"] == "variar_n" and int(f["n"]) == n
+                            and f["metodo"] == metodo and int(f["C"]) == CB
+                            and int(f["B_heuristicas"]) == FACTOR_8C]
+                rango = f"{miles(min(muestras), 2)}--{miles(max(muestras), 2)}"
+            elif metodo == "Con poda":
+                revisiones = num(r, "revisiones_reglas_cota")
+            elif metodo == "Uniforme":
+                consultas = CB * min(n, FACTOR_8C // CB)
+            elif metodo == "Rondas":
+                _, consultas = pa.plan_rondas(CB, n, pa.N0_RONDAS, FACTOR_8C)
+            unidades = consultas + revisiones
+            puntos.append((tiempo, unidades))
+            lineas.append(" & ".join([metodo, str(n), miles(consultas, 0 if float(consultas).is_integer() else 1),
+                                     miles(revisiones, 0 if float(revisiones).is_integer() else 1) if revisiones else "---",
+                                     miles(tiempo * 1000, 2), miles(tiempo * 1e9 / unidades, 1),
+                                     rango]) + r" \\")
+        t0, u0 = puntos[0]
+        t1, u1 = puntos[-1]
+        razones.append(f"{metodo} & {miles(t1/t0, 2)} & {miles(u1/u0, 2)}" + r" \\")
+        for prefijo, razon in (("RazonTiempo", t1/t0), ("RazonConteo", u1/u0)):
+            macros.append(rf"\newcommand{{\{prefijo}{sufijo}}}{{{miles(razon, 2)}}}")
+    lineas.extend([r"\bottomrule", r"\end{tabular}", r"\par\smallskip",
+                   r"\begin{tabular}{lrr}", r"\toprule",
+                   r"Método & $t_{100}/t_{20}$ & Unidades$_{100}$/unidades$_{20}$ \\",
+                   r"\midrule", *razones, r"\bottomrule", r"\end{tabular}",
+                   r"\par\smallskip {\small Las unidades son $Cn$ (exhaustiva), "
+                   r"$Hn+A$ (poda, una unidad por consulta o revisión), $Cm$ (uniforme), "
+                   r"$Q$ del plan (rondas) y $Q$ medido (local). El rango recoge el mínimo "
+                   r"y el máximo de las medianas por semilla.}"])
+    escribir("tabla_teoria_n.tex", lineas)
+
+
+teoria_n()
 escribir("cifras.tex", macros)
 
 def calidad(lote):

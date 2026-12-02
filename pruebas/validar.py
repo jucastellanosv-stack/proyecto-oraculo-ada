@@ -460,7 +460,7 @@ probar_ejes_precision()
 # 17. Determinismo: misma semilla, mismos resultados.
 f1 = pa.correr_caso("prueba", (2, 2, 3), 20, 7, 48, repeticiones=1)
 f2 = pa.correr_caso("prueba", (2, 2, 3), 20, 7, 48, repeticiones=1)
-quitar = lambda fs: [{c: v for c, v in f.items() if c != "tiempo_s"} for f in fs]
+quitar = lambda fs: [{c: v for c, v in f.items() if c not in ("tiempo_s", "tiempo_generacion_s", "tiempo_validacion_s")} for f in fs]
 comprobar(quitar(f1) == quitar(f2), "Determinismo: dos corridas con la misma semilla dan filas idénticas")
 
 print()

@@ -622,7 +622,7 @@ def clave_referencia(k, n, semilla, n_reserva):
 def correr_caso(escenario, k, n, semilla, B, metodos=METODOS_8C, n0=N0_RONDAS,
                 m_local=None, limite_pasadas=LIMITE_PASADAS, n_reserva=N_RESERVA,
                 repeticiones=REPETICIONES_TIEMPO, cache_referencia=None, *,
-                reutilizar_referencia_medida=False):
+                reutilizar_referencia_medida=False, tiempos=None):
     """Corre los métodos pedidos sobre una instancia y devuelve una fila por método.
 
     La referencia exhaustiva se calcula una vez por (k, n, semilla, n_reserva) y
@@ -632,7 +632,11 @@ def correr_caso(escenario, k, n, semilla, B, metodos=METODOS_8C, n0=N0_RONDAS,
     """
     if n <= 0:
         raise ValueError("n debe ser positivo: la precisión sobre 0 preguntas no está definida")
+    inicio = time.perf_counter()
     preferidas, busqueda, reserva = generar_instancia(k, n, semilla, n_reserva)
+    generacion = time.perf_counter() - inicio
+    if tiempos is not None:
+        tiempos["generacion"] += generacion
     C = producto(k)
     cache = cache_referencia if cache_referencia is not None else {}
     clave = clave_referencia(k, n, semilla, n_reserva)
@@ -640,7 +644,10 @@ def correr_caso(escenario, k, n, semilla, B, metodos=METODOS_8C, n0=N0_RONDAS,
         not reutilizar_referencia_medida or repeticiones != 1)
     if clave not in cache or medir_exhaustiva:
         reps = repeticiones if "Exhaustiva" in metodos else 1
+        inicio = time.perf_counter()
         (ref, tabla), t_ref = cronometrar(lambda: exhaustiva(k, busqueda), reps)
+        if tiempos is not None:
+            tiempos["busqueda"] += time.perf_counter() - inicio
         ref.extra["m_c"] = _resumen_mc(ref)
         ref.registro = {}                     # libera memoria; la tabla basta
         cache[clave] = (ref, tabla, t_ref)
@@ -661,9 +668,16 @@ def correr_caso(escenario, k, n, semilla, B, metodos=METODOS_8C, n0=N0_RONDAS,
             res, t = ref, t_ref
             num_conf, mc_max = ref.extra["m_c"]
         else:
+            inicio = time.perf_counter()
             res, t = cronometrar(corredores[nombre], repeticiones)
+            if tiempos is not None:
+                tiempos["busqueda"] += time.perf_counter() - inicio
             num_conf, mc_max = _resumen_mc(res)
+        inicio = time.perf_counter()
         prec_res, costo_res = evaluar_reserva(res.config, reserva)
+        validacion = time.perf_counter() - inicio if costo_res else 0
+        if tiempos is not None:
+            tiempos["validacion"] += validacion
         aciertos_n = tabla.get(res.config) if res.config is not SIN_GANADOR else None
         extra = {c: v for c, v in res.extra.items() if c != "m_c"}
         filas.append({
@@ -706,6 +720,8 @@ def correr_caso(escenario, k, n, semilla, B, metodos=METODOS_8C, n0=N0_RONDAS,
             "tiempo_s": t,
             "repeticiones_tiempo": repeticiones,
             "detalle": json.dumps(extra, ensure_ascii=False),
+            "tiempo_generacion_s": generacion,
+            "tiempo_validacion_s": validacion,
         })
     return filas
 
@@ -780,7 +796,7 @@ def entorno(semillas=SEMILLAS, repeticiones=REPETICIONES_TIEMPO, campana="princi
 NUMERICAS = ("limite", "consultas", "sobrante", "revisiones_reglas_cota", "ramas_podadas",
              "lecturas_memoria", "precision_seleccion", "precision_n", "optimo_n", "brecha",
              "precision_reserva", "precision_esperada", "consultas_reserva",
-             "configuraciones_consultadas", "m_c_max", "tiempo_s")
+             "configuraciones_consultadas", "m_c_max", "tiempo_s", "tiempo_generacion_s", "tiempo_validacion_s")
 
 
 def resumir(filas):
@@ -817,21 +833,28 @@ def leer_csv(ruta):
 
 def ejecutar_experimentos(carpeta="resultados", campana="principal", semillas=SEMILLAS,
                           figuras=True, repeticiones=REPETICIONES_TIEMPO, casos=None):
+    inicio = time.perf_counter()
+    tiempos = dict(generacion=0., busqueda=0., validacion=0., dibujo=0.)
     os.makedirs(carpeta, exist_ok=True)
     filas, cache = [], {}
     for escenario, k, n, B, metodos, extra in (casos or casos_experimento(campana)):
         for s in semillas:
             filas.extend(correr_caso(escenario, k, n, s, B, metodos=metodos,
                                      repeticiones=repeticiones, cache_referencia=cache,
-                                     **extra))
+                                     tiempos=tiempos, **extra))
         print(f"  {escenario:12s} k={k} n={n} B={B}: listo", flush=True)
     escribir_csv(os.path.join(carpeta, "experimentos.csv"), filas)
     resumen = resumir(filas)
     escribir_csv(os.path.join(carpeta, "resumen_promedios.csv"), resumen)
-    with open(os.path.join(carpeta, "entorno.json"), "w", encoding="utf-8") as fh:
-        json.dump(entorno(semillas, repeticiones, campana), fh, ensure_ascii=False, indent=2)
     if figuras:
+        comienzo = time.perf_counter()
         graficar(resumen, carpeta, repeticiones)
+        tiempos["dibujo"] = time.perf_counter() - comienzo
+    tiempos["total_pared"] = time.perf_counter() - inicio
+    datos = entorno(semillas, repeticiones, campana)
+    datos["tiempos_campana_s"] = tiempos
+    with open(os.path.join(carpeta, "entorno.json"), "w", encoding="utf-8") as fh:
+        json.dump(datos, fh, ensure_ascii=False, indent=2)
     return filas, resumen
 
 
@@ -1034,7 +1057,20 @@ def graficar(resumen, carpeta, repeticiones=REPETICIONES_TIEMPO):
 if __name__ == "__main__":
     carpeta = sys.argv[1] if len(sys.argv) > 1 else "resultados"
     campana = sys.argv[2] if len(sys.argv) > 2 else "principal"
+    if campana == "--solo-figuras":
+        graficar(leer_csv(os.path.join(carpeta, "resumen_promedios.csv")), carpeta)
+        sys.exit(0)
     print("Ejecutando la campaña", campana, "en", carpeta)
     ejecutar_experimentos(carpeta, campana, figuras=(campana == "principal"))
     print("Listo: experimentos.csv, resumen_promedios.csv, entorno.json"
           + (" y figuras." if campana == "principal" else "."))
+
+    raiz = os.path.dirname(os.path.normpath(carpeta)) if campana == "anterior" else carpeta
+    with open(os.path.join(raiz, "tiempo_campanas.txt"), "w", encoding="utf-8") as salida:
+        for nombre, subdir in (("principal", ""), ("anterior", "anterior")):
+            ruta = os.path.join(raiz, subdir, "entorno.json")
+            if os.path.isfile(ruta):
+                with open(ruta, encoding="utf-8") as fh:
+                    tiempos = json.load(fh).get("tiempos_campana_s")
+                if tiempos:
+                    print(nombre, *(f"{k}={v:.6f} s" for k, v in tiempos.items()), file=salida)
