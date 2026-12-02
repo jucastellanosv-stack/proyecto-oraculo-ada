@@ -32,7 +32,33 @@ python3 -m pip install -r requirements.txt
 bash scripts/reproducir.sh --sin-experimentos
 ```
 
-El guion ejecuta las pruebas, regenera las tablas desde los CSV incluidos, compila `informe/informe-algoritmos.pdf` y ejecuta el cuaderno en un kernel nuevo. Sin `--sin-experimentos`, repite además ambas campañas, que toman unos 2,5 minutos de CPU. Los pasos individuales están en la sección 12 del informe.
+El guion ejecuta las pruebas, regenera las tablas desde los CSV incluidos, compila `informe/informe-algoritmos.pdf` y ejecuta el cuaderno en un kernel nuevo. Sin `--sin-experimentos`, repite además ambas campañas, que toman unos 2,5 minutos de CPU. Detecta solo el intérprete (`python3`, `python` o `py`). Si no encuentra `latexmk`, prepara la fuente del informe sin compilar el PDF, que ya viene compilado en el repositorio. Los pasos individuales están en la sección 12 del informe.
+
+### En Windows
+
+En Windows, `python3` suele abrir el acceso directo de Microsoft Store («No se encontró Python…»). Instala Python 3.13 desde [python.org](https://www.python.org/downloads/) o con `winget install Python.Python.3.13` y, en **Configuración → Aplicaciones → Configuración avanzada de aplicaciones → Alias de ejecución de aplicaciones**, desactiva los alias `python.exe` y `python3.exe`. Después usa el lanzador `py` en PowerShell, desde la carpeta del repositorio:
+
+```powershell
+py -m pip install -r requirements.txt
+```
+
+```powershell
+py -B pruebas/validar.py
+```
+
+```powershell
+py -B pruebas/probar_heuristicas_oraculo.py
+```
+
+```powershell
+py -B scripts/generar_cuaderno.py --verificar
+```
+
+```powershell
+py -B pruebas/probar_cuaderno.py
+```
+
+Con Git Bash también funciona `bash scripts/reproducir.sh --sin-experimentos`; para elegir el intérprete a mano, `PYTHON=py bash scripts/reproducir.sh --sin-experimentos`. Compilar el PDF en Windows requiere MiKTeX o TeX Live con `latexmk`, que a su vez necesita Perl.
 
 | Prueba | Resultado verificado |
 | --- | --- |
