@@ -42,7 +42,7 @@ El guion ejecuta las pruebas, regenera las tablas desde los CSV incluidos, compi
 | `python3 -B pruebas/probar_cuaderno.py` | Ejecución real de las celdas con nbclient: consultas 500/448, 1100/1132, 800/954 y 0/0 sin ganador; descargas y caso pequeño |
 | `python3 -B pruebas/comparar_campanas.py ANTES resultados` | 445 y 300 filas idénticas fuera de las columnas de tiempo; 56/56 cifras del informe anterior |
 
-La prueba del cuaderno se ejecutó en Jupyter/IPython local mediante nbclient, no en Google Colab. Los métodos para el oráculo real en GPU ([src/heuristicas_oraculo.py](src/heuristicas_oraculo.py)) solo se probaron con un oráculo simulado.
+La prueba automática del cuaderno se ejecutó en Jupyter/IPython local mediante nbclient. Además, el equipo probó la demostración en Google Colab (anexo A del informe). Los métodos para el oráculo real en GPU ([src/heuristicas_oraculo.py](src/heuristicas_oraculo.py)) solo se probaron con un oráculo simulado.
 
 ## Archivos
 
