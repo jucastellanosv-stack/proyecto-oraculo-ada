@@ -1,0 +1,109 @@
+\section{C. Búsqueda local por coordenadas}\label{sec:local}
+
+El estado actual es una configuración. Un \emph{vecino} se obtiene cambiando una sola coordenada: la
+vecindad en la ranura $i$ es $N_i(c)=\{c': c'_h=c_h\ \text{para}\ h\neq i\}$, con $k_i$ elementos (incluida $c$), y la
+vecindad completa $N(c)=\bigcup_iN_i(c)$ tiene $1+\sum_i(k_i-1)$ elementos. En la clase de heurísticos sobre el
+TSP, el movimiento 2-opt define qué recorridos son vecinos; aquí ese papel lo cumple cambiar una
+coordenada. Todas las configuraciones se puntúan con la misma muestra fija: las primeras $m$ instancias.
+Siguiendo el consejo del cuaderno del curso («Midan cada candidata sobre las mismas 100 instancias»),
+usamos $m=n$. El README del repositorio describe este comportamiento: «Reparar una ranura a la vez sube
+de a escalones».
+
+\paragraph{Aceptación, empates, inicio, presupuesto y pasadas.}
+\begin{itemize}
+\item \emph{Aceptación}: solo se acepta una mejora estricta. En empate se conserva la actual y, entre
+varias mejoras iguales de una ranura, la primera en orden de opciones. Por eso una meseta de
+configuraciones empatadas detiene la búsqueda aunque detrás haya algo mejor.
+\item \emph{Inicio}: por omisión, la opción 1 de cada ranura (la tupla de ceros en Python). Otro inicio
+puede llevar a otro óptimo local; el método es determinista para un inicio dado.
+\item \emph{Presupuesto}: el saldo se comprueba antes de cada evaluación, contando solo las parejas de
+$1..m$ que faltan en memoria. Si no cabe un vecino, se devuelve la mejor opción ya evaluada de esa ranura
+con estado \codigo{presupuesto\_agotado}; si no cabe ni la configuración inicial, no hay ganador.
+\item \emph{Límite $L$}: acota el número de pasadas completas por las $d$ ranuras; $L=10$.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+\multicolumn{2}{c}{\textsc{Local}} \\
+\midrule
+Entrada & $k$; instancias; $B$; $m\ge1$; límite $L$ de pasadas; configuración inicial (por omisión, la opción 1 de cada ranura). \\
+Salida & Actual final, sus aciertos en las $m$ instancias, $Q$ y estado: convergencia, límite de pasadas, presupuesto agotado o sin ganador (con muestra 0 y $Q=0$). \\
+Invariante & $p_{\mathrm{Actual}}$ son los aciertos de \textit{actual} en las $m$ instancias y nunca disminuyen. \\
+Parada & Una pasada completa sin cambios (convergencia), $L$ pasadas, o un vecino que no cabe en el saldo. \\
+\bottomrule
+\end{tabularx}
+\caption{Contrato de la búsqueda local.}
+\end{table}
+
+\begin{algorithm}[H]
+\caption{Búsqueda local por coordenadas (saldo comprobado antes de cada evaluación)}\label{alg:local}
+\small
+\begin{algorithmic}[1]
+\Function{Local}{$k,P,B,m,L,\mathit{inicial}$}
+  \State $m\gets\min(m,n)$; $\mathit{actual}\gets\mathit{inicial}$
+  \If{$m=0$ \textbf{o} \Call{Nuevas}{$\mathit{actual}$} $>B-\mathit{usadas}$}
+    \State \Return sin ganador, muestra 0, $Q=0$ \Comment{Nuevas: parejas de $1..m$ que faltan}
+  \EndIf
+  \State $p_{\mathrm{Actual}}\gets\sum_{j=1}^{m}\Call{Consultar}{\mathit{actual},j}$
+  \For{$\mathit{pasada}\gets1$ \textbf{hasta} $L$}
+    \State $\mathit{cambio}\gets$ falso
+    \For{$i\gets1$ \textbf{hasta} $d$}
+      \State $\mathit{mejor}\gets\mathit{actual}$; $\mathit{mejorP}\gets p_{\mathrm{Actual}}$
+      \For{$v\gets1$ \textbf{hasta} $k_i$}
+        \State $\mathit{vecino}\gets\mathit{actual}$ con la ranura $i$ cambiada a $v$
+        \If{\Call{Nuevas}{$\mathit{vecino}$} $>B-\mathit{usadas}$} \Return $\mathit{mejor}$, presupuesto agotado \EndIf
+        \State $p\gets\sum_{j=1}^{m}\Call{Consultar}{\mathit{vecino},j}$ \Comment{reutiliza parejas ya consultadas}
+        \If{$p>\mathit{mejorP}$} $\mathit{mejor}\gets\mathit{vecino}$; $\mathit{mejorP}\gets p$ \Comment{se actualizan ambos}\EndIf
+      \EndFor
+      \If{$\mathit{mejor}\neq\mathit{actual}$} $\mathit{actual}\gets\mathit{mejor}$; $p_{\mathrm{Actual}}\gets\mathit{mejorP}$; $\mathit{cambio}\gets$ verdadero \EndIf
+    \EndFor
+    \If{\textbf{no} $\mathit{cambio}$} \Return $\mathit{actual}$, convergencia \EndIf
+  \EndFor
+  \State \Return $\mathit{actual}$, límite de pasadas
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+El informe anterior evaluaba la configuración inicial antes de comprobar el saldo; con $B<m$ eso habría
+pagado una muestra imposible. Aquí el saldo se comprueba antes de cada evaluación, contando solo las
+parejas que faltan en memoria (\codigo{validar.py} prueba $B=m-1$ y $B=m$, y el caso $B=2<m=3$ de la
+sección~\ref{sec:contrato}). Si se corta dentro de una ranura, se devuelve la mejor opción ya evaluada de esa
+ranura.
+
+\paragraph{Traza y contraejemplo de óptimo local.} Dos ranuras binarias (las otras tres con una sola opción)
+y cuatro instancias: una acepta todo, otra solo 00 y dos solo 11. Los aciertos son 00: 2, 01: 1, 10: 1 y 11: 3.
+Desde 00 (2 aciertos, 4 consultas): en la ranura 1 se compara 10 (1 acierto, 4 consultas nuevas) y se
+conserva 00; en la ranura 2 se compara 01 (1 acierto, 4 consultas nuevas) y se conserva 00; en las ranuras 3 a
+5 la única opción es la actual (solo lecturas). No hubo cambios: termina por convergencia con 12 consultas,
+aunque 11, con 3 aciertos, está fuera de la vecindad de 00 porque difiere en dos coordenadas
+(\codigo{validar.py}, prueba 9). El riesgo aparece cuando las instrucciones no son independientes: la regla
+de 11 exige las dos opciones a la vez, y ningún cambio de una sola coordenada lo descubre. En el oráculo real
+este riesgo podría ser mayor: según los comentarios del código del curso, las «superficies» de las ranuras
+se solapan a medias con una vecina, de modo que una opción puede ser buena solo en combinación con otra.
+No lo medimos.
+
+\paragraph{Qué certifica cada estado.} Tras procesar la ranura $i$, \textit{actual} es la mejor (con desempate)
+de su vecindad $N_i$ en la muestra. Una pasada completa sin cambios certifica un \emph{óptimo local débil}:
+ninguna configuración que difiera en una sola ranura es estrictamente mejor en esas $m$ instancias. Un corte
+por límite de pasadas o por presupuesto no certifica eso y se reporta con su propio estado.
+
+\paragraph{Conteo (cota, no igualdad).} Sea $S=\sum_{i=1}^d(k_i-1)$. En una pasada, cada ranura examina
+$k_i$ opciones, de las cuales una es la actual (ya en memoria); a lo sumo $k_i-1$ son configuraciones nuevas,
+así que cada pasada agrega a lo sumo $S$ configuraciones distintas. Con memoria se consultan como máximo
+$1+LS$ configuraciones distintas, nunca más de $C$, y cada una cuesta a lo sumo $m$ consultas; además el
+saldo nunca se excede:
+\[
+Q_{\mathrm{local}}\le\min\bigl(B,\ m\cdot\min(C,1+LS)\bigr).
+\]
+En el caso del curso, $S=5\cdot7=35$ y $m=100$: la cota es 3\,600, 7\,100 y 10\,600 para $L=1,2,3$, y
+35\,100 para $L=10$. Las corridas gastaron en promedio \LocalConsultas{} consultas (unas 86 configuraciones)
+y convergieron en 2 a 5 pasadas. El trabajo, incluidas las lecturas, es $O(Lm\sum_ik_i)$ más la construcción
+de vecinos; con $d$ fijo coincide con el $O(I\,k_{\max}\,n_0)$ del enunciado, donde allí $I$ son las pasadas y
+$n_0$ la muestra. \emph{Terminación sin $L$}: $p_{\mathrm{Actual}}$ es un entero entre 0 y $m$ que solo sube
+estrictamente, así que hay a lo sumo $m$ pasadas con mejora y una final sin cambios.
+
+\paragraph{Relación con los temas del curso.} Ascenso de colina (voraz por coordenadas), vecindad
+(análoga a 2-opt en el TSP), óptimo local frente a global y una función potencial ($p_{\mathrm{Actual}}$)
+para probar terminación.

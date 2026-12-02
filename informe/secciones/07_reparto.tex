@@ -1,0 +1,148 @@
+\section{D. Reparto uniforme, adaptativo y búsqueda aleatoria}\label{sec:reparto}
+
+\begin{algorithm}[H]
+\caption{Reparto uniforme}\label{alg:uniforme}
+\small
+\begin{algorithmic}[1]
+\Function{Uniforme}{$\C,P,B$}
+  \State $m\gets\min\bigl(n,\lfloor B/C\rfloor\bigr)$
+  \If{$m=0$} \Return sin ganador, muestra 0, 0 consultas, sobrante $B$ \EndIf
+  \State $\mathit{mejor}\gets$ sin ganador; $\mathit{mayor}\gets-1$
+  \ForAll{$c\in\C$ en orden lexicográfico}
+    \State $a\gets\sum_{j=1}^{m}\Call{Consultar}{c,j}$
+    \If{$a>\mathit{mayor}$} $\mathit{mejor}\gets c$; $\mathit{mayor}\gets a$ \Comment{primera que maximiza entre las examinadas}\EndIf
+  \EndFor
+  \State \Return $\mathit{mejor}$, $Cm$ consultas, sobrante $B-Cm$, completo
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Conteo.} Precondiciones: $C,n\ge1$, $B\ge0$ entero y memoria vacía. Todas reciben las mismas $m$
+primeras instancias, así que
+\[
+Q_{\mathrm{uniforme}}=\sum_{c=1}^{C}\sum_{j=1}^{m}1=Cm\le B,\qquad m=\min\bigl(n,\lfloor B/C\rfloor\bigr),
+\]
+y el sobrante $B-Cm$ es menor que $C$ cuando $m<n$. Si $B<C$, entonces $m=0$: no hay ganador, se gastan 0
+consultas y sobra $B$. Es lo que ocurre con el tope del cuaderno: $10\,000<32\,768$. El tiempo es $\Theta(Cm)$
+para $d$ fijo y $m\ge1$, igual en mejor y peor caso; esto requiere que la memoria de cada configuración crezca
+solo hasta $m$ (una versión que reservara $n$ posiciones por configuración costaría $\Theta(Cn)$, y
+\codigo{validar.py} comprueba que la nuestra no lo hace). Ejemplo: $C=4$, $n=6$, $B=11$: $m=\lfloor11/4\rfloor=2$,
+se hacen 8 consultas y sobran 3. Con $B=8C=262\,144$, $m=8$. La fórmula del enunciado $B=Cm$ vale
+exactamente cuando $C$ divide a $B$ y $B\le Cn$.
+
+\paragraph{Limitación del todo-o-nada.} Con $m$ pequeño muchas configuraciones aciertan 0 o empatan, y el
+máximo de $C$ estimaciones ruidosas sobreestima: precisión de selección \UniformeSeleccion{} frente a
+\UniformeBusqueda{} sobre $n$ en el caso principal.
+
+\paragraph{Reparto adaptativo.} El reparto adaptativo implementado es el descarte por rondas
+(sección~\ref{sec:rondas}): todas las candidatas empiezan con la misma muestra, pero solo las que sobreviven
+reciben instancias adicionales. Comparamos todos los métodos con el mismo $B$, las mismas instancias, las
+mismas semillas y la misma evaluación posterior: precisión sobre las $n$ instancias, en la validación y
+esperada (sección~\ref{sec:mismoB}). Los costos que no compiten bajo $B$ se registran aparte: la referencia
+exhaustiva (\codigo{costo\_referencia\_compartida} $=Cn$, construida una vez por caso) y la validación
+(\codigo{consultas\_reserva} $=87$ por ganadora). La exhaustiva y la poda se ejecutan con límite $Cn$ y se
+reportan por separado.
+
+\paragraph{Búsqueda aleatoria (adaptación del ejemplo del cuaderno).} La celda 4 del cuaderno trae como
+ejemplo 100 llamadas a \codigo{random.choice(CONFIGS)}, cada una medida en las 100 instancias; puede
+repetir configuraciones, que la caché no vuelve a pagar. De ese máximo de 100 llamadas sobre 100 instancias
+tomamos $B=10\,000$. Nuestra línea base sortea sin repetición:
+
+\begin{algorithm}[H]
+\caption{Búsqueda aleatoria sin repetición}\label{alg:aleatoria}
+\small
+\begin{algorithmic}[1]
+\Function{Aleatoria}{$\C,P,B,\mathit{semilla}$}
+  \State $h\gets\min\bigl(C,\lfloor B/n\rfloor\bigr)$
+  \If{$h=0$} \Return sin ganador, muestra 0, 0 consultas \EndIf
+  \State $\mathit{mejor}\gets$ sin ganador; $\mathit{mayor}\gets-1$
+  \ForAll{una de las $h$ configuraciones distintas sorteadas con la semilla}
+    \State $a\gets\sum_{j=1}^{n}\Call{Consultar}{c,j}$
+    \If{$a>\mathit{mayor}$} $\mathit{mejor}\gets c$; $\mathit{mayor}\gets a$ \Comment{conserva el primer máximo sorteado}\EndIf
+  \EndFor
+  \State \Return $\mathit{mejor}$, $\mathit{mayor}$, muestra $n$, $nh$ consultas, completo
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+Así, $Q=nh=n\min(C,\lfloor B/n\rfloor)$: 10\,000 con el tope del cuaderno. Por ejemplo, con $n=3$, $B=7$ y dos
+sorteos de 2 aciertos cada uno, gana el primero, se gastan 6 consultas y sobra 1. Todos los retornos
+abreviados de los algoritmos incluyen además el registro de parejas, del que se obtiene $m_c$.
+
+\subsection{Calidad frente al óptimo}\label{sec:calidad}
+
+\paragraph{Criterio de las clases.} En las clases sobre el TSP, cada heurístico y cada aproximado se
+comparó con el óptimo exacto de la misma instancia y, sobre muchas instancias, se informaron la razón media,
+la peor razón observada y la frecuencia con que se halla el óptimo. Adoptamos ese criterio con el óptimo
+sobre $n$ que certifica la exhaustiva: para cada corrida con ganadora,
+\[
+\text{brecha}=\frac{\OPT-\ALG}{n}\in[0,1],\qquad \OPT=\max_c\sum_jx(c,j),\quad \ALG=\sum_jx(c^*,j),
+\]
+y reportamos la brecha media, la peor brecha observada y cuántas corridas alcanzan el óptimo. La clase 2
+define la razón en maximización como $\OPT/\ALG\ge1$; informamos su inverso $\ALG/\OPT\in[0,1]$, definido
+solo cuando $\OPT>0$, y contamos aparte los lotes con $\OPT=0$ (no hubo ninguno) y las corridas «sin
+ganador», que no tienen brecha.
+
+\paragraph{Las garantías del TSP no se transfieren.} Las cotas 2 de duplicar el árbol de expansión mínima y
+3/2 de Christofides se demuestran para el TSP \emph{métrico}: usan que el árbol de expansión mínima es una
+cota inferior del recorrido óptimo y que los atajos no aumentan el costo por la desigualdad triangular. Aquí
+no hay distancias ni desigualdad triangular, así que esas cotas no se aplican. Tampoco la garantía
+$1-(1-1/k)^k\ge1-1/e$ del voraz de Cobertura Máxima~\cite{nemhauser}: corresponde a otro procedimiento y a
+otra función objetivo.
+
+\paragraph{Sin razón multiplicativa universal.} No conocemos ni demostramos una razón de aproximación
+positiva para las heurísticas. Con una sola ranura de dos opciones, si las primeras $m$ instancias aceptan
+solo la opción 1 y las $n-m$ siguientes solo la 2 (con $n>2m$ y $m$ fijo), el reparto uniforme elige la opción 1,
+que acierta $m$ frente a $n-m$; la razón $m/(n-m)$ tiende a 0 al crecer $n$. Las trazas de las
+secciones~\ref{sec:rondas} y~\ref{sec:local} muestran que rondas y local también pueden perder el óptimo.
+Lo que sí podemos demostrar es una cota \emph{aditiva} sencilla para el reparto uniforme.
+
+\begin{proposicion}[Cota aditiva del reparto uniforme]\label{prop:aditiva}
+Sea un lote de $n$ instancias. Supongamos que todas las configuraciones se evalúan en las mismas $m\ge1$
+instancias del lote y sea $s$ el mayor número de aciertos observado en esas $m$. Entonces la ganadora $c^U$
+suma al menos $s$ aciertos en el lote y cualquier candidata suma a lo sumo $s+n-m$. En consecuencia,
+\[
+\OPT-\ALG\le n-m\qquad\text{y}\qquad\frac{\OPT-\ALG}{n}\le\frac{n-m}{n},
+\]
+y la brecha es cero cuando $m=n$.
+\end{proposicion}
+\begin{proof}
+Sea $M\subseteq\{1,\dots,n\}$ el conjunto de las $m$ instancias evaluadas y $R$ el de las $n-m$ restantes. La
+ganadora maximiza los aciertos en $M$, así que $\sum_{j\in M}x(c^U,j)=s$ y, como $x\ge0$ en $R$,
+$\ALG=\sum_{j\le n}x(c^U,j)\ge s$. Para cualquier $c$, $\sum_{j\in M}x(c,j)\le s$ porque $s$ es el máximo sobre
+todas las configuraciones (todas se evaluaron en $M$), y $\sum_{j\in R}x(c,j)\le|R|=n-m$ porque cada término
+vale a lo sumo 1. Sumando, $\sum_{j\le n}x(c,j)\le s+n-m$; en particular $\OPT\le s+n-m$. Restando,
+$\OPT-\ALG\le n-m$. Si $m=n$, $R=\emptyset$ y la ganadora es un óptimo: es la exhaustiva.
+\end{proof}
+
+\emph{Tipo y alcance.} Es una cota aditiva \emph{a posteriori} sobre el objetivo empírico del lote de
+búsqueda: compara la ganadora con el mejor valor posible en esas mismas $n$ instancias. No es una razón de
+aproximación multiplicativa, no usa ninguna hipótesis sobre el generador y no dice nada de la precisión de
+validación ni de la esperada; las conclusiones sobre la precisión futura requieren evidencia aparte (la
+validación reservada). Es ajustada: en una comprobación por fuerza bruta sobre 13\,586 combinaciones de
+instancias pequeñas y $m$, la cota nunca se violó y se alcanzó con igualdad, con $m<n$, en 387 casos. En el
+caso principal ($m=8$, $n=100$) garantiza una brecha de a lo sumo 0,92, muy holgada frente a la observada
+(tabla~\ref{tab:calidad}): como en la clase 3, la garantía es de peor caso, no una predicción del caso típico.
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{\input{fuente/tablas/tabla_calidad}}
+\caption{Calidad frente al óptimo sobre $n=100$ ($C=32\,768$, semillas 11, 22, 33, 44 y 55). Brecha en
+precisión sobre $n$: media y peor entre las corridas con ganadora. «Óptimo»: corridas que alcanzan el óptimo.
+ALG/OPT: media con OPT $>0$. Generada desde \codigo{resultados/experimentos.csv}.}
+\label{tab:calidad}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{\input{fuente/tablas/tabla_calidad_presupuesto}}
+\caption{Calidad al mismo $B$ (escenario \codigo{presupuesto}, $C=32\,768$, $n=100$, cinco semillas). Cada celda:
+brecha media (peor brecha) y corridas que alcanzan el óptimo.}
+\label{tab:calidad-B}
+\end{table}
+
+\paragraph{Lectura.} Los exactos alcanzan el óptimo en las cinco semillas. Con presupuesto amplio, rondas
+y local quedan a 0,008 en promedio y alcanzan el óptimo en tres de cinco semillas; su peor brecha es 0,02 y
+0,03. El reparto uniforme queda a 0,038 en promedio. Con el tope del cuaderno, la búsqueda local es la única
+que alcanza el óptimo (dos de cinco) y su peor brecha (0,03) es menor que la brecha media de las rondas sobre
+muestra (0,032) y de la aleatoria (0,038). Son resultados de este simulador y estas semillas, no una garantía.

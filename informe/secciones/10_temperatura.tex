@@ -1,0 +1,20 @@
+\section{Variante: temperatura con tres niveles}\label{sec:temperatura}
+\begin{sloppypar}
+
+El oráculo admite la temperatura como decisión adicional con tres niveles (0,0, 0,3 y 0,7):
+\codigo{espacio(TEMPERATURAS)} triplica el espacio. En el oráculo la temperatura no es una regla sino un
+parámetro de muestreo: con 0,0 la decodificación es voraz y con valores mayores depende de la semilla. En el
+simulador la modelamos, como en el informe anterior, como una sexta ranura con su conjunto de niveles
+permitidos por instancia; es una representación didáctica de compatibilidad, no una afirmación sobre cómo
+la temperatura afecta realmente a un modelo de lenguaje.
+
+Por el principio de multiplicación, $C_{\mathrm{temp}}=32\,768\cdot3=98\,304$ (en el ejemplo pequeño,
+$144\cdot3=432$, que es la cifra del enunciado); sin poda, $Q=98\,304\,n$, que con $n=100$ son 9\,830\,400
+consultas. Las fórmulas anteriores se aplican con $d=6$ y $k_6=3$. La cota de revisiones es
+$n(8+64+512+4\,096+32\,768)=37\,448\,n$. La de la búsqueda local, con $S=37$ y $L=10$, es
+$100\cdot\min(98\,304,371)=37\,100$. Las rondas con $B=8C=786\,432$ completan su plan de 743\,424 consultas y
+sobran 43\,008 (tabla~\ref{tab:rondas}). Añadir una ranura con probabilidad de restricción 0,55 multiplica la
+precisión esperada de la mejor configuración por el factor marginal $0{,}45+0{,}55\cdot4/6\approx0{,}817$: baja de
+0,116 a 0,095. Por eso no hay que comparar las calidades de ambos espacios como si fueran la misma función
+de éxito. Los resultados están en la tabla~\ref{tab:temperatura}.
+\end{sloppypar}

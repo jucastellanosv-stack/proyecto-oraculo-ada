@@ -1,0 +1,300 @@
+\section{A. Búsqueda exacta: exhaustiva y backtracking con poda}\label{sec:exacta}
+
+\subsection{Árbol, cota inferior y cota superior}\label{sec:arbol}
+
+El árbol empieza en la raíz, el prefijo vacío (nivel 0). Una rama fija una opción de la siguiente categoría:
+el nivel 1 elige Rol, el 2 Estrategia, y así sucesivamente, de modo que el nivel $\ell$ tiene
+$P_\ell=\prod_{i\le\ell}k_i$ nodos. Cada camino de la raíz a una hoja elige exactamente una opción por
+ranura, y dos caminos distintos difieren en alguna elección; por tanto hay una biyección entre hojas y
+configuraciones y el número de hojas es $P_d=C$.
+
+\paragraph{Cota inferior $M$.} Durante el recorrido, la mejor hoja ya evaluada (pagando sus $n$
+consultas) aporta $M=\mathit{mejorAciertos}$: el óptimo tiene al menos $M$ aciertos. Antes de la primera
+hoja usamos el centinela $M=-1$.
+
+\paragraph{Cota superior $U(p)$.} Para un prefijo $p=(p_1,\dots,p_\ell)$ definimos las instancias
+compatibles y su número:
+\[
+J(p)=\{\,j: p_i\in A_{j,i}\ \text{para } i=1,\dots,\ell\,\},\qquad U(p)=|J(p)| .
+\]
+
+\begin{lema}[Una instancia incompatible no se recupera]\label{lem:incompatible}
+Si $j\notin J(p)$, ninguna configuración $c$ que extienda $p$ cumple $x(c,j)=1$. En consecuencia, si $p'$
+extiende a $p$, entonces $J(p')\subseteq J(p)$.
+\end{lema}
+\begin{proof}
+Si $j\notin J(p)$, existe $i\le\ell$ con $p_i\notin A_{j,i}$. Toda extensión $c$ de $p$ conserva $c_i=p_i$, así
+que $c_i\notin A_{j,i}$ y, por el criterio todo-o-nada, $x(c,j)=0$. La inclusión se sigue porque las
+condiciones que definen $J(p')$ contienen a las de $J(p)$.
+\end{proof}
+
+\begin{proposicion}[$U(p)$ es una cota superior]\label{prop:cota}
+Para toda hoja $c$ que extiende a $p$, $\sum_j x(c,j)=U(c)\le U(p)$.
+\end{proposicion}
+\begin{proof}
+En una hoja, $J(c)$ es justamente el conjunto de instancias en que $c$ acierta, así que sus aciertos son
+$U(c)$. Por el lema~\ref{lem:incompatible}, $J(c)\subseteq J(p)$.
+\end{proof}
+
+La cota es optimista: puede contar instancias que ninguna hoja cumple a la vez, pero nunca cuenta menos
+aciertos que una hoja descendiente. Es la cota superior (CS) de ramificación y acotamiento: en un problema
+de maximización, cada nodo recibe una CS del mejor valor alcanzable en su subárbol y se poda cuando
+$\mathrm{CS}\le$ mejor valor conocido. Aquí $\mathrm{CS}(p)=U(p)$ y el mejor valor conocido es la cota
+inferior $M$.
+
+\begin{proposicion}[Podar con igualdad no cambia la respuesta]\label{prop:poda}
+Con el recorrido en orden lexicográfico y el desempate «se conserva la primera configuración que alcanza
+el máximo», si $U(p)\le M$ en el momento de expandir $p$, ninguna hoja bajo $p$ puede ser la respuesta.
+\end{proposicion}
+\begin{proof}
+Por la proposición~\ref{prop:cota}, toda hoja bajo $p$ tiene a lo sumo $U(p)\le M$ aciertos: no puede ser
+estrictamente mejor que la mejor actual. Podría empatar, pero el recorrido es lexicográfico y la mejor actual
+se encontró antes, así que es lexicográficamente menor que cualquier hoja bajo $p$; como la regla de
+desempate conserva la primera, la hoja empatada no la reemplazaría. Si se cambiara el orden de visita (por
+ejemplo, primero el hijo de mayor $U$) o la regla de desempate, habría que podar solo con $U(p)<M$ para
+conservar la misma respuesta.
+\end{proof}
+
+\paragraph{Comparación con la mochila binaria del curso.} En el material de clase de ramificación y
+acotamiento para la mochila 0/1, cada nodo vivo recibe una estimación voraz $E$ que decide cuál se
+expande primero, y la relajación fraccionaria (llenar el resto de la capacidad con fracciones de objetos en
+orden de valor por peso) da la cota superior; un nodo se descarta cuando esa cota no supera la mejor
+solución completa conocida. Aquí conservamos la misma lógica de cota superior contra cota inferior, con
+dos diferencias: (i) el recorrido es en profundidad, con la pila de llamadas como lista de nodos vivos (LIFO),
+y los hijos se visitan en orden creciente de opción, sin ordenar por una estimación; (ii) la cota no proviene de
+una relajación continua sino de contar, con las reglas visibles del simulador, las instancias aún compatibles
+con el prefijo. Esas reglas no existen en el oráculo real, que es una caja negra. Una estrategia por niveles
+(FIFO) o de menor costo cambiaría el orden y, con él, el momento en que aparece una buena solución que
+permita podar.
+
+\paragraph{Qué se certifica.} El recorrido certifica el óptimo empírico (el máximo de aciertos sobre las $n$
+instancias de búsqueda) solo si termina sin agotar el límite; su estado es entonces \codigo{completo}. Si se
+corta por presupuesto, el resultado es la mejor hoja evaluada, con estado \codigo{presupuesto\_agotado} y
+sin certificado. En ningún caso se certifica la precisión esperada ni la de validación.
+
+\subsection{Contratos}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+\multicolumn{2}{c}{\textsc{Exhaustiva} y \textsc{Backtracking}} \\
+\midrule
+Entrada & $k_1,\dots,k_d$; instancias $P_1,\dots,P_n$ con sus conjuntos $A_{j,i}$; presupuesto $B$ (por omisión $B=Cn$). \\
+Salida & Un \codigo{Resultado} con $c^*$ o «sin ganador», $\max(0,\mathit{mejorAciertos})$, la muestra evaluada ($n$, o 0 sin ganador), $Q$, registro y estado (completo, presupuesto agotado o sin ganador). La exhaustiva devuelve además la tabla de aciertos por hoja; la poda, las revisiones $A$, las hojas $H$ y las ramas podadas. \\
+Objetivo & La primera configuración, en orden lexicográfico, con el máximo de aciertos sobre las $n$ instancias. \\
+Variables & \textit{mejor}, \textit{mejorAciertos} $=M$ (centinela inicial $-1$), \textit{usadas}, \textit{revisiones}, \textit{podadas}, \textit{agotado}. \\
+Desempate & Se reemplaza la mejor solo ante una mejora estricta; en empate queda la primera visitada. \\
+Parada & Exhaustiva: al recorrer las $C$ hojas o cuando no caben $n$ consultas más. Poda: al terminar el recorrido o al marcar \textit{agotado}, que se propaga hasta la raíz. \\
+Precondiciones & $d\ge1$, $k_i\ge1$, $n\ge1$, $B\ge0$ entero; memoria vacía al iniciar. \\
+\bottomrule
+\end{tabularx}
+\caption{Contrato de los métodos exactos.}
+\end{table}
+
+\subsection{Pseudocódigo}
+
+\begin{algorithm}[H]
+\caption{Búsqueda exhaustiva (referencia)}\label{alg:exhaustiva}
+\small
+\begin{algorithmic}[1]
+\Require $k_1,\dots,k_d$; instancias $P_1,\dots,P_n$; presupuesto $B$
+\Ensure resultado $(c^*,\text{aciertos},\text{consultas},\text{estado})$ y tabla de aciertos por hoja
+\Function{Exhaustiva}{$k,P,B$}
+  \State $\mathit{mejor}\gets$ sin ganador; $M\gets-1$; $\mathit{usadas}\gets0$; $\mathit{tabla}\gets$ vacía
+  \ForAll{$c\in O_1\times\cdots\times O_d$ en orden lexicográfico}
+    \If{$B-\mathit{usadas}<n$}
+      \If{$M=-1$} \Return sin ganador, 0 aciertos, muestra 0, $\mathit{usadas}=0$, sin ganador \EndIf
+      \State \Return $\mathit{mejor}$, $M$, $\mathit{usadas}$, presupuesto agotado, $\mathit{tabla}$
+    \EndIf
+    \State $a\gets0$
+    \For{$j\gets1$ \textbf{hasta} $n$}
+      \State $a\gets a+\Call{Consultar}{c,j}$ \Comment{una consulta nueva: \textit{usadas} aumenta en 1}
+    \EndFor
+    \State $\mathit{tabla}[c]\gets a$
+    \If{$a>M$} \Comment{estricto: en empate se conserva la primera}
+      \State $\mathit{mejor}\gets c$; $M\gets a$
+    \EndIf
+  \EndFor
+  \State \Return $\mathit{mejor}$, $M$, $\mathit{usadas}$, completo, $\mathit{tabla}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\emph{Invariante del ciclo}: después de cada candidata, \textit{mejor} es la primera que maximiza los aciertos
+entre las ya examinadas (antes de la primera no hay ninguna y el centinela vale $-1$). En el ejemplo de la
+tabla~\ref{tab:ejemplo}, el gasto pasa por 3, 6, 9, 12, los puntajes son 2, 2, 1, 2 y la primera tupla
+permanece como ganadora.
+
+\begin{algorithm}[H]
+\caption{Backtracking con poda por la cota $U(p)$}\label{alg:poda}
+\small
+\begin{algorithmic}[1]
+\Require $k_1,\dots,k_d$; instancias $P_1,\dots,P_n$; presupuesto $B$
+\Ensure $c^*$, aciertos, consultas, revisiones, ramas podadas, estado
+\Function{Backtracking}{$k,P,B$}
+  \State $\mathit{mejor}\gets$ sin ganador; $M\gets-1$; $\mathit{usadas},\mathit{revisiones},\mathit{podadas}\gets0$; $\mathit{agotado}\gets$ falso
+  \State \Call{Visitar}{$(\,),\{1,\dots,n\}$} \Comment{raíz: prefijo vacío, todas compatibles}
+  \If{$\mathit{mejor}$ es sin ganador} \Return sin ganador, 0, muestra 0, $Q=0$ \EndIf
+  \State $e\gets$ presupuesto agotado (sin certificar) \textbf{si} $\mathit{agotado}$, \textbf{sino} completo (óptimo certificado)
+  \State \Return $\mathit{mejor}$, $M$, $\mathit{usadas}$, $\mathit{revisiones}$, $\mathit{podadas}$, $e$
+\EndFunction
+\Procedure{Visitar}{$p,J$} \Comment{en nodos internos $J=J(p)$; \textit{mejor}, $M$, \textit{usadas}\dots{} son globales}
+  \State $i\gets|p|+1$ \Comment{ranura que toca decidir}
+  \If{$i=d+1$} \Comment{caso base: $p$ es una configuración completa (hoja)}
+    \If{$B-\mathit{usadas}<n$} $\mathit{agotado}\gets$ verdadero; \Return \EndIf
+    \State $a\gets\sum_{j=1}^{n}\Call{Consultar}{p,j}$ \Comment{$n$ consultas nuevas; $J$ no se usa}
+    \If{$a>M$} $\mathit{mejor}\gets p$; $M\gets a$ \EndIf
+    \State \Return
+  \EndIf
+  \For{$v\gets1$ \textbf{hasta} $k_i$}
+    \If{$\mathit{agotado}$} \Return \Comment{se propaga el corte hasta la raíz}\EndIf
+    \If{$i<d$} \Comment{nivel interno: se calcula la cota del hijo}
+      \State $J'\gets\{\,j\in J: v\in A_{j,i}\,\}$; $\mathit{revisiones}\gets\mathit{revisiones}+|J|$
+      \If{$|J'|>M$} \Call{Visitar}{$p\circ v,J'$}
+      \Else\ $\mathit{podadas}\gets\mathit{podadas}+1$ \Comment{$U(p\circ v)\le M$}
+      \EndIf
+    \Else\ \Call{Visitar}{$p\circ v,J$} \Comment{última ranura: se paga la hoja sin calcular cota}
+    \EndIf
+  \EndFor
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+En el último nivel no se filtra: el hijo recibe la lista $J$ de su padre, que no es $J$ de la hoja, pero el caso
+base no la usa; la hoja se puntúa pagando sus $n$ consultas. Así se cumple la regla de no evaluar
+configuraciones completas gratis.
+
+\subsection{Traza de ambientes recursivos}
+
+Usamos dos ranuras binarias y cuatro instancias que solo aceptan 00 ($A_{j,1}=A_{j,2}=\{1\}$ en el
+pseudocódigo). Cada llamada crea un ambiente con sus parámetros $p$ y $J$ y su variable local $v$;
+\textit{mejor}, $M$, \textit{usadas}, \textit{revisiones} y \textit{podadas} son globales.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{clcXl}
+\toprule
+Paso & Ambiente $(p,J)$ & $i$ & Acción & Estado global después \\
+\midrule
+1 & $(\,),\{1,2,3,4\}$ & 1 & $v=1$: $J'=\{1,2,3,4\}$ (4 revisiones); $4>-1$, \textbf{expande} & rev $=4$ \\
+2 & $(1),\{1,2,3,4\}$ & 2 & $v=1$: es el último nivel, llama sin cota & --- \\
+3 & $(1,1),\{1,2,3,4\}$ & 3 & caso base: 4 consultas, $a=4>-1$; \textbf{hoja}, retorna & mejor $=00$, $M=4$, usadas $=4$ \\
+4 & vuelve a $(1),\{1,2,3,4\}$ & 2 & \textbf{retorno}: se recuperan $p=(1)$, $J$ y $v=1$; sigue con $v=2$ & --- \\
+5 & $(1,2)$, lista del padre & 3 & caso base: 4 consultas, $a=0$; no mejora; retorna & usadas $=8$ \\
+6 & vuelve a $(1)$ & 2 & termina el ciclo; retorna & --- \\
+7 & vuelve a $(\,),\{1,2,3,4\}$ & 1 & se recupera $v=1$; sigue con $v=2$: $J'=\emptyset$ (4 revisiones); $0\le4$, \textbf{poda} & rev $=8$, podadas $=1$ \\
+8 & --- & --- & termina la raíz; estado completo & $c^*=00$, $Q=8$ \\
+\bottomrule
+\end{tabularx}
+\caption{Al retornar se recuperan los parámetros y la variable $v$ del ambiente que llamó; lo que cambió de
+forma permanente es el estado global. En el paso 5 la hoja recibe la lista de su padre (cuatro instancias) y
+acierta cero: esa lista no es $J(01)$. Sin poda se harían $4\cdot4=16$ consultas; con poda, 8 consultas, 8
+revisiones y una rama podada que representa dos hojas (\codigo{validar.py}, prueba 3).}
+\label{tab:traza-poda}
+\end{table}
+
+\subsection{Corrección}
+
+\begin{invariante}[Recorrido]\label{inv:recorrido}
+Cuando \textsc{Visitar} va a procesar un hijo, y salvo el centinela inicial $-1$ cuando aún no hay hojas,
+$M$ es el máximo de aciertos entre todas las hojas lexicográficamente anteriores (evaluadas o descartadas)
+y \textit{mejor} es la primera de ellas que lo alcanza; además $\mathit{usadas}=n\cdot(\text{hojas evaluadas})\le B$.
+\end{invariante}
+
+\emph{Inicio}: no hay hojas anteriores; $M=-1$ y $\mathit{usadas}=0$. \emph{Mantenimiento}: una hoja evaluada
+actualiza el máximo solo si lo supera estrictamente, así que la primera que lo alcanza permanece; una rama
+podada solo contiene hojas con aciertos $\le U\le M$ (proposición~\ref{prop:cota}), que no aumentan el
+máximo y, por ser posteriores, no son la primera en alcanzarlo (proposición~\ref{prop:poda}); cada hoja se
+paga solo si caben sus $n$ consultas. \emph{Terminación}: el árbol es finito. Si el recorrido termina sin
+agotarse, todas las hojas son anteriores al final y \textit{mejor} es la primera configuración óptima: la
+misma que da la exhaustiva. \codigo{validar.py} lo comprueba en 20 instancias aleatorias, en las cinco
+semillas con los parámetros anteriores y en una instancia del caso del curso ($C=32\,768$, $n=100$). Si se
+agota el presupuesto, el resultado es la mejor hoja evaluada, sin certificado; si $B<n$, no hay ganador.
+
+\subsection{Deducción de eficiencia}\label{sec:eficiencia-exacta}
+
+\paragraph{Modelo de costo.} Suponemos que cada acceso a una máscara y cada operación de bits cuestan
+una unidad (enteros de una palabra, porque $k_i\le8$) y que guardar o leer una pareja en un diccionario
+tiene costo esperado amortizado constante. Con ranuras de muchísimas opciones, las máscaras ocuparían
+varias palabras y habría que añadir ese costo. La variable que crece es $n$ (con $k$ fijo) o $C$ (con $n$
+fijo); salvo que se diga lo contrario, $d$ es fijo.
+
+\paragraph{Exhaustiva: conteo exacto de consultas.} Con memoria vacía, la exhaustiva evalúa
+$H=\min\bigl(C,\lfloor B/n\rfloor\bigr)$ hojas completas y hace $Q=nH$ consultas. En la corrida completa
+($B\ge Cn$), el ciclo externo recorre las $C$ hojas y el interno las $n$ instancias; cada iteración interna hace
+exactamente una consulta:
+\[
+Q_{\mathrm{exh}}=\sum_{c=1}^{C}\sum_{j=1}^{n}1=\sum_{c=1}^{C}n=Cn .
+\]
+En el caso del curso, $Q=32\,768\cdot100=3\,276\,800$; con temperatura, $98\,304\cdot100=9\,830\,400$. El
+número de consultas no depende de las respuestas: el mejor y el peor caso coinciden. Con el modelo real,
+cada consulta es una generación de hasta 384 tokens (\codigo{max\_new\_tokens} del oráculo) en GPU: con
+caché vacía, la exhaustiva requeriría 3\,276\,800 generaciones, muy por encima del tope de 10\,000 del
+cuaderno (no cronometramos el modelo real).
+
+\paragraph{Exhaustiva: del conteo al tiempo.} Cada consulta comprueba a lo sumo $d$ pertenencias (se
+detiene en la primera que falla) y guarda un resultado. Si $\alpha$ es el costo por hoja (crear la tupla y
+comparar con el mejor) y $\beta+\gamma d_j$ el de la pareja $j$, con $1\le d_j\le d$,
+\[
+C(\alpha+n\beta)\ \le\ T(C,n)\ \le\ C\bigl(\alpha+n(\beta+\gamma d)\bigr).
+\]
+Con $d$ fijo y $n\ge1$, ambas cotas son proporcionales a $Cn$: el tiempo del recorrido completo es
+$\Theta(Cn)$. Si $d$ crece, un lote con instancias que permiten todo obliga a revisar las $d$ ranuras de cada
+pareja y el tiempo es $\Theta(dCn)$; como $C=\prod k_i\ge2^d$ cuando todas las $k_i\ge2$, es exponencial
+en $d$; con $k_i=k$, $C=k^d$ y $T=\Theta(dk^dn)$. Distinguimos tres cosas: la función exacta de consultas
+($Cn$), su orden ($\Theta(Cn)$ con $d$ fijo) y el tiempo medido en segundos, que debe crecer
+aproximadamente en proporción a $Cn$ (sección~\ref{sec:experimentos}). La memoria guarda hasta $Cn$
+resultados.
+
+\paragraph{Poda: consultas.} Cada hoja visitada se paga con exactamente $n$ consultas y las hojas
+visitadas son a lo sumo $C$:
+\[
+Q_{\mathrm{poda}}=n\cdot H\le Cn,\qquad H=\text{hojas evaluadas}.
+\]
+
+\paragraph{Poda: revisiones de reglas (trabajo de las cotas, contado aparte).} En un nodo del nivel
+$\ell-1$ con $\ell\le d-1$, cada uno de sus $k_\ell$ hijos filtra la lista del padre, de tamaño a lo sumo $n$.
+Sumando sobre los $P_\ell$ hijos de cada nivel interno,
+\[
+A\le\sum_{\ell=1}^{d-1}P_\ell\cdot n=n\sum_{\ell=1}^{d-1}P_\ell .
+\]
+Con $k=(8,8,8,8,8)$: $P_1,\dots,P_4=8,64,512,4\,096$, cuya suma es 4\,680, de modo que $A\le4\,680\,n$
+(468\,000 con $n=100$). Si todas las $k_i\ge2$, $P_{d-1}\le C/2$, $P_{d-2}\le C/4,\dots$, así que
+$\sum_{\ell<d}P_\ell<C$ y también $A\le Cn$; si hay ranuras de una sola opción, basta
+$\sum_{\ell<d}P_\ell\le(d-1)C$. Con $d$ fijo, el trabajo total de la poda (consultas más revisiones) es
+$O(Cn)$.
+
+\paragraph{La cota del peor caso se alcanza (caso sin poda).} Si todas las instancias permiten todo en
+las ranuras $1,\dots,d-1$ y en la última exigen una opción, repartida por igual entre las $k_d\ge2$ opciones
+($n$ múltiplo de $k_d$), toda hoja acierta $n/k_d$ y todo prefijo interno tiene $U=n>n/k_d$: no se poda
+nada, $Q=Cn$ y $A=n\sum_{\ell<d}P_\ell$ exactamente. En ese caso la poda trabaja más que la exhaustiva.
+
+\paragraph{Caso favorable.} Ninguna ejecución completa paga menos de las $k_d$ hojas del primer padre,
+porque antes de la primera hoja $M=-1$. Si la primera hoja acierta las $n$ instancias, todos los hermanos
+posteriores de los niveles internos se podan tras calcular su cota: $Q=k_dn$ y $A=n\sum_{\ell<d}k_\ell$; es
+decir, $\Theta(n)$ para $k$ y $d$ fijos.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrrrrrl}
+\toprule
+Caso con $k=(2,3,2,4)$, $n=8$ & $H$ & $Q$ poda & $A$ & Podadas & $Q$ exhaustiva & Ganadora (aciertos) \\
+\midrule
+Favorable: todas exigen la opción 1 & 4 & 32 & 56 & 4 & 384 & 0-0-0-0 (8) en ambos \\
+Sin poda: última ranura repartida & 48 & 384 & 160 & 0 & 384 & 0-0-0-0 (2) en ambos \\
+\bottomrule
+\end{tabular}
+\caption{Dos casos extremos con $C=48$. En el favorable, $Q=k_dn=4\cdot8$ y $A=n(k_1+k_2+k_3)=8\cdot7$; en el
+caso sin poda, $Q=Cn=384$ y $A=n(P_1+P_2+P_3)=8(2+6+12)=160$, la cota exacta. En ambos la poda devuelve
+la misma ganadora y el mismo desempate que la exhaustiva (\codigo{validar.py}, pruebas 11, 13 y 13b).}
+\label{tab:casos-poda}
+\end{table}
+
+No damos un caso promedio sin suponer una distribución; en nuestros datos, con $n=100$, la poda pagó en
+promedio \PodaHojas{} de las 32\,768 hojas.
+
+\paragraph{Relación con los temas del curso.} Exhaustiva: fuerza bruta sobre un producto cartesiano y
+sumatoria doble desde ciclos anidados. Backtracking: recursión con ambientes en la pila de llamadas,
+árbol de estados, ramificación y acotamiento con cota superior frente a cota inferior, e invariante de
+recorrido.

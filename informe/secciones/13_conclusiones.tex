@@ -1,0 +1,31 @@
+\section{Discusión y conclusiones}
+
+La búsqueda exhaustiva es la referencia exacta para un conjunto finito de instancias cuando puede
+financiarse: cuesta exactamente $Cn$ consultas, 3\,276\,800 en el caso del curso, y su tiempo medido creció de
+forma aproximadamente proporcional a $Cn$ al variar tanto $n$ como $C$, con un pequeño costo fijo por hoja
+que explica por qué el tiempo por pareja baja levemente al crecer $n$. Con un modelo real esa cifra es
+inviable, y por eso el problema es de presupuesto. La poda preservó el óptimo y el desempate en todas las
+ejecuciones y redujo mucho las consultas, pero aprovechó reglas visibles que el oráculo no ofrece; además,
+existe un peor caso que alcanza $Cn$ consultas y $n\sum P_\ell$ revisiones.
+
+Con el tope del cuaderno (10\,000 consultas), el reparto uniforme y las rondas sobre todo el espacio no son
+aplicables. La búsqueda local fue la más eficaz: alcanzó casi la misma precisión esperada que el óptimo exacto
+con menos del 0,3\,\% de sus consultas. Las rondas sobre una muestra y la búsqueda aleatoria quedaron por
+debajo. Con presupuestos amplios, las rondas (reparto adaptativo) aprovecharon el mismo $B$ mejor que el
+reparto uniforme. La traza de la sección~\ref{sec:rondas}, el contraejemplo de la sección~\ref{sec:local} y las
+brechas de las tablas~\ref{tab:calidad} y~\ref{tab:C} muestran que las heurísticas no siempre alcanzan el
+óptimo; para el reparto uniforme demostramos al menos una cota aditiva, $(n-m)/n$, que es exacta en el peor
+caso pero holgada en los datos.
+
+El hallazgo más importante para el uso real es el sobreajuste: con 32\,768 candidatas, 100 instancias y
+precisiones cercanas al 10\,\%, el óptimo exacto sobre $n$ casi nunca coincide con la mejor configuración en
+esperanza (la iguala en 4 de 25 lotes y el desempate no la elige). La validación separada es indispensable
+para no confundir suerte con calidad. Los resultados de precisión dependen del simulador, de la muestra inicial
+y del presupuesto: no prueban una superioridad universal ni una precisión futura determinada, y deben
+repetirse con el oráculo real en GPU, que no hemos ejecutado.
+
+La dificultad NP no se puede concluir del mapeo original sin aclarar el modelo y la codificación.
+Demostramos la reducción para una versión generalizada con reglas disyuntivas y, como complemento, que las
+reglas conjuntivas son NP-difíciles cuando $d$ es parte de la entrada; con $d=5$ fijo el problema es polinomial
+por fuerza bruta. Antes de entregar, el grupo debe confirmar con la docente la adopción de la estructura del
+repositorio, el uso del simulador mientras no se ejecute el oráculo real y la formulación de la reducción.
