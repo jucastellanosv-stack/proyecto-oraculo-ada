@@ -1,0 +1,45 @@
+% Generado por tablas_informe.py desde resultados/*.csv
+\begin{tabular}{lrrrrrr}
+\toprule
+Método & $n$ & Consultas & $A$ & Media (ms) & ns/unidad & Rango (ms) \\
+\midrule
+Exhaustiva & 20 & 655\,360 & --- & 158{,}54 & 241{,}9 & 147{,}61--172{,}40 \\
+Exhaustiva & 40 & 1\,310\,720 & --- & 269{,}17 & 205{,}4 & 260{,}90--273{,}17 \\
+Exhaustiva & 60 & 1\,966\,080 & --- & 397{,}62 & 202{,}2 & 392{,}18--407{,}06 \\
+Exhaustiva & 80 & 2\,621\,440 & --- & 507{,}80 & 193{,}7 & 495{,}82--516{,}59 \\
+Exhaustiva & 100 & 3\,276\,800 & --- & 654{,}18 & 199{,}6 & 622{,}95--712{,}98 \\
+Con poda & 20 & 16\,736 & 7\,065{,}6 & 4{,}84 & 203{,}5 & --- \\
+Con poda & 40 & 45\,888 & 16\,468{,}8 & 11{,}68 & 187{,}2 & --- \\
+Con poda & 60 & 158\,112 & 30\,220{,}8 & 34{,}10 & 181{,}1 & --- \\
+Con poda & 80 & 318\,080 & 45\,795{,}2 & 66{,}20 & 181{,}9 & --- \\
+Con poda & 100 & 156\,160 & 67\,230{,}4 & 34{,}36 & 153{,}8 & --- \\
+Uniforme & 20 & 262\,144 & --- & 76{,}16 & 290{,}5 & --- \\
+Uniforme & 40 & 262\,144 & --- & 73{,}24 & 279{,}4 & --- \\
+Uniforme & 60 & 262\,144 & --- & 74{,}58 & 284{,}5 & --- \\
+Uniforme & 80 & 262\,144 & --- & 73{,}72 & 281{,}2 & --- \\
+Uniforme & 100 & 262\,144 & --- & 72{,}72 & 277{,}4 & --- \\
+Rondas & 20 & 172\,032 & --- & 123{,}97 & 720{,}6 & --- \\
+Rondas & 40 & 204\,800 & --- & 137{,}33 & 670{,}5 & --- \\
+Rondas & 60 & 225\,280 & --- & 163{,}44 & 725{,}5 & --- \\
+Rondas & 80 & 237\,568 & --- & 156{,}89 & 660{,}4 & --- \\
+Rondas & 100 & 247\,808 & --- & 164{,}50 & 663{,}8 & --- \\
+Local & 20 & 1\,140 & --- & 0{,}38 & 332{,}3 & --- \\
+Local & 40 & 2\,392 & --- & 0{,}63 & 263{,}5 & --- \\
+Local & 60 & 3\,756 & --- & 0{,}98 & 261{,}5 & --- \\
+Local & 80 & 5\,456 & --- & 1{,}39 & 255{,}2 & --- \\
+Local & 100 & 8\,580 & --- & 2{,}16 & 251{,}2 & --- \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{tabular}{lrr}
+\toprule
+Método & $t_{100}/t_{20}$ & Unidades$_{100}$/unidades$_{20}$ \\
+\midrule
+Exhaustiva & 4{,}13 & 5{,}00 \\
+Con poda & 7{,}10 & 9{,}39 \\
+Uniforme & 0{,}95 & 1{,}00 \\
+Rondas & 1{,}33 & 1{,}44 \\
+Local & 5{,}69 & 7{,}53 \\
+\bottomrule
+\end{tabular}
+\par\smallskip {\small Las unidades son $Cn$ (exhaustiva), $Hn+A$ (poda, una unidad por consulta o revisión), $Cm$ (uniforme), $Q$ del plan (rondas) y $Q$ medido (local). El rango recoge el mínimo y el máximo de las medianas por semilla.}
