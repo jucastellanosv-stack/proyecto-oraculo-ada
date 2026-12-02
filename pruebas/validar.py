@@ -80,8 +80,8 @@ comprobar(rp.config == (0, 0) and rp.aciertos_sel == 4, "Poda (ejemplo §4.1): g
 k = (2, 2)
 preguntas = [(todas(2), todas(2))] * 3
 r = pa.backtracking_poda(k, preguntas, B=2)
-comprobar(r.config is None and r.estado == "presupuesto_agotado" and r.consultas == 0,
-          "Poda con B < n: sin ganador y estado presupuesto_agotado")
+comprobar(r.config is None and r.estado == "sin_ganador" and r.consultas == 0,
+          "Poda con B < n: sin ganador y estado sin_ganador")
 r = pa.backtracking_poda(k, preguntas, B=4)
 comprobar(r.config == (0, 0) and r.estado == "presupuesto_agotado" and r.consultas == 3,
           "Poda con n <= B < 2n: devuelve la hoja completa evaluada y no certifica el óptimo")
@@ -293,6 +293,18 @@ rp = pa.backtracking_poda(k, preguntas)
 comprobar(rp.consultas == pa.producto(k) * n and rp.revisiones == pa.cota_revisiones(k, n)
           and rp.podadas == 0,
           "Peor caso de la poda: Q = C*n = 384 y revisiones = n*sum P_l = 8*(2+6+12) = 160 (cotas alcanzadas)")
+rx, _ = pa.exhaustiva(k, preguntas)
+comprobar((rp.config, rp.aciertos_sel) == (rx.config, rx.aciertos_sel),
+          "Peor caso de la poda: misma ganadora y mismo desempate que la exhaustiva")
+
+# 13b. Caso favorable de la poda: la primera hoja acierta todo, Q = k_d*n y A = n*sum_{l<d} k_l.
+preguntas = [tuple(solo(0) for _ in k)] * n
+rp = pa.backtracking_poda(k, preguntas)
+rx, _ = pa.exhaustiva(k, preguntas)
+comprobar((rp.consultas, rp.revisiones, rp.podadas, rp.extra["hojas_evaluadas"]) == (32, 56, 4, 4)
+          and (rp.config, rp.aciertos_sel) == (rx.config, rx.aciertos_sel) == ((0, 0, 0, 0), 8)
+          and rx.consultas == 384,
+          "Caso favorable de la poda: Q = k_d*n = 32, A = n*(2+3+2) = 56, misma ganadora que la exhaustiva (384)")
 
 # 14. Cota de la búsqueda local con memoria y límite de pasadas.
 ok = True
@@ -413,10 +425,54 @@ comprobar(ok and abs(pa.precision_esperada(pref_a, pa.K_ANTERIOR, pref_a) - 0.40
           and abs(pa.precision_esperada(pref_b, pa.K_BASE, pref_b) - 0.65 ** 5) < 1e-12,
           "Precisión esperada: fórmula = simulación (±0,015); todas preferidas: 0,4038 (k anterior) y 0,65^5 = 0,1160 (8^5)")
 
+def probar_primera_muestra():
+    k = (2, 2, 1, 1, 1)
+    _, preguntas, _ = pa.generar_instancia(k, 3, 11)
+    for r in (pa.exhaustiva(k, preguntas, 2)[0], pa.backtracking_poda(k, preguntas, 2),
+              pa.busqueda_local(k, preguntas, 2, m=3)):
+        comprobar((r.config, r.aciertos_sel, r.muestra_sel, r.consultas, r.sobrante, r.estado)
+                  == (None, 0, 0, 0, 2, "sin_ganador"), f"{r.metodo}: primera muestra impagable")
+    fila, = pa.correr_caso("prueba", k, 3, 11, 2, metodos=("Local",))
+    comprobar(fila["muestra_seleccion"] == 0 and fila["precision_seleccion"] == "",
+              "Local registra una muestra vacía sin precisión")
+    r, _ = pa.exhaustiva(k, preguntas, 3)
+    comprobar((r.muestra_sel, r.consultas, r.estado) == (3, 3, "presupuesto_agotado"),
+              "Exhaustiva conserva la muestra de la primera hoja pagada")
+
+
+probar_primera_muestra()
+
+def probar_ejes_precision():
+    from importlib.util import find_spec
+    from tempfile import TemporaryDirectory
+
+    if find_spec("matplotlib") is None:
+        print("Prueba de ejes omitida porque matplotlib no está disponible.")
+        return
+    metodos = tuple(pa.ESTILO)
+    casos = [("variar_n", (1,) * 5, 3, 1, metodos, {}),
+             ("variar_C", (1,) * 5, 1, 8, metodos, {}),
+             ("presupuesto", (2, 2, 1, 1, 1), 1, 1, metodos, {})]
+    with TemporaryDirectory() as carpeta:
+        _, resumen = pa.ejecutar_experimentos(carpeta, semillas=(0,), repeticiones=1,
+                                               casos=casos, figuras=False)
+        limites = pa.graficar(resumen, carpeta, 1)
+    for escenario, figura in (("variar_n", "fig3_precision_vs_n.png"),
+                              ("presupuesto", "fig6_presupuesto.png")):
+        valores = [r["precision_n"] for r in resumen if r["escenario"] == escenario]
+        minimo, maximo = limites[figura]
+        comprobar("" in valores and all(minimo <= float(v) < maximo for v in valores if v != "")
+                  and maximo == 1.05, f"{figura} incluye todas las precisiones y el 100 %")
+    comprobar(0 in valores and pa.limite_precision([]) == pa.limite_precision([0]) == (0, .05),
+              "Los ejes admiten precisiones nulas y series vacías")
+
+
+probar_ejes_precision()
+
 # 17. Determinismo: misma semilla, mismos resultados.
 f1 = pa.correr_caso("prueba", (2, 2, 3), 20, 7, 48, repeticiones=1)
 f2 = pa.correr_caso("prueba", (2, 2, 3), 20, 7, 48, repeticiones=1)
-quitar = lambda fs: [{c: v for c, v in f.items() if c != "tiempo_s"} for f in fs]
+quitar = lambda fs: [{c: v for c, v in f.items() if c not in ("tiempo_s", "tiempo_generacion_s", "tiempo_validacion_s")} for f in fs]
 comprobar(quitar(f1) == quitar(f2), "Determinismo: dos corridas con la misma semilla dan filas idénticas")
 
 print()
