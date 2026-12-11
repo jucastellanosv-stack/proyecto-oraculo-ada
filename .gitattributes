@@ -4,3 +4,4 @@
 *.ipynb text eol=lf
 *.pdf binary
 *.png binary
+datos/datos_visibles.json -text
