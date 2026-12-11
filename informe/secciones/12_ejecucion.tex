@@ -52,29 +52,30 @@ Compilar con pdf\LaTeX.
 
 \subsection{Demostración en Google Colab}
 
-El cuaderno \codigo{notebooks/Proyecto\_ADA\_Colab.ipynb} es autónomo: trae el código integrado y funciona en
-CPU, sin rutas locales ni GPU. El flujo tiene dos pasos. \emph{Paso 1}: ejecutar una vez la celda «Preparar el
-entorno». \emph{Paso 2}: cambiar los campos del formulario «Demostración en vivo» y ejecutar esa misma celda.
-El formulario tiene $B$, $n$ y la semilla; un deslizador de 1 a 8 opciones por categoría (Rol, Estrategia,
-Formato, Estilo, Cierre), con $|C|$ calculado automáticamente; una casilla por método; y los ajustes
-avanzados $n_0$, $m$ y $L$. Debajo aparecen los parámetros efectivos, la tabla (ganadora, estado, consultas,
-saldo, precisión de selección, de búsqueda y de validación, tiempo), dos gráficas, el costo de la referencia
-fuera de $B$ y enlaces para descargar la tabla en CSV y las gráficas en PNG. Al cambiar $B$ cada heurística se
-ejecuta con el nuevo presupuesto y la referencia exhaustiva se reutiliza; al cambiar la instancia ($k$, $n$ o
-semilla) la referencia se recalcula. Cada ejecución borra la salida anterior y una entrada inválida muestra
-solo el mensaje de error. La celda «Caso pequeño de la sección 2.1» permite editar las reglas de la
-tabla~\ref{tab:ejemplo}. La campaña larga es una acción aparte (casilla \codigo{ejecutar\_campanas}) que no
-depende de widgets y ofrece el resultado comprimido para descargar.
+Abrir la \href{https://colab.research.google.com/github/jucastellanosv-stack/proyecto-oraculo-ada/blob/main/notebooks/Prueba_Proyecto_ADA.ipynb}{demostración en Colab} para ver el simulador y el ensayo con el modelo real.
+El archivo se llama \codigo{Prueba\_Proyecto\_ADA.ipynb}. Para acceder al repositorio privado, autorizar en Colab una cuenta
+de GitHub con acceso mediante la opción «Incluir repositorios privados». También se puede obtener el
+archivo del equipo y abrirlo en Colab desde «Archivo \(\to\) Subir cuaderno».
 
-\paragraph{Oráculo real.} En el cuaderno del curso (\codigo{proyecto\_oraculo.ipynb}), con GPU T4, ejecutar
-las celdas 1 a 3 y pegar en la celda 4 el contenido de \codigo{src/heuristicas\_oraculo.py}, fijando antes
-\codigo{METODO} en \codigo{"local"} o \codigo{"rondas"} (un método por ejecución). La celda llama a
-\codigo{oraculo.evaluar} con diccionarios de índices en el orden de \codigo{RANURAS}, temperatura 0,0, semilla 1
-y las instancias de búsqueda; cuenta las parejas distintas de esa búsqueda (la caché persistente puede tener
-más) y deja definidas \codigo{mejor} e \codigo{INSTANCIAS}, como piden las celdas siguientes. Si $B$ no alcanza
-ni para la primera muestra, se detiene con un mensaje. La celda de validación del cuaderno usa por omisión
-$n=30$ de las 87 instancias; para comparar con este informe, usar todas. Lo probamos con un oráculo simulado
-de la misma interfaz; no verificamos la generación, la persistencia ni la exportación reales por falta de GPU.
+\paragraph{Simulador en CPU.} Ejecutar «Preparar el entorno en CPU» y luego «Demostración en vivo».
+El formulario permite variar $B$, $n$, la semilla, las opciones de cada ranura y los métodos. La salida
+incluye una tabla de resultados descargable en CSV y gráficas en PNG. La celda «Caso pequeño editable»
+reproduce el ejemplo de la tabla~\ref{tab:ejemplo}. La campaña principal y el cotejo histórico se realizaron
+en CPU con el simulador. Para repetirlos, marcar \codigo{ejecutar\_campanas} en «Reproducir los experimentos».
+El generador y las pruebas automáticas usan el cuaderno original \codigo{Proyecto\_ADA\_Colab.ipynb}.
+
+\paragraph{Búsqueda local con el modelo real.} Elegir un entorno con GPU T4 y conectar. Marcar la casilla
+de «GPU 1. Preparar la sesión» y ejecutar la celda. Cuando aparezca «Preparación lista», reiniciar la sesión
+desde el menú «Entorno de ejecución» y ejecutar «GPU 2. Cargar el modelo del curso» y «GPU 3. Probar la
+búsqueda del equipo», en ese orden.
+
+\paragraph{Evidencia del equipo.} En Colab se evaluaron dos configuraciones sobre las primeras dos
+preguntas de búsqueda. Con $B=4$, se consumieron las cuatro consultas y el estado fue
+\codigo{presupuesto\_agotado}. La transcripción guardada en el cuaderno registra una Tesla T4 y una
+mejor precisión de búsqueda de 0,0\,\% en esas dos preguntas. Las barras de progreso muestran
+\codigo{00:25} y \codigo{00:20}, con $12{,}62$ y $10{,}45$ segundos por instancia, respectivamente.
+La evidencia en GPU se limita a la búsqueda local sobre ese lote. Las pruebas automáticas de Local
+y Rondas usan un oráculo simulado de la misma interfaz.
 
 \subsection{Rúbrica y evidencia}
 
@@ -93,7 +94,7 @@ Formalización ($n$, entrada, salida, objetivo) & 10\,\% & Sección~\ref{sec:for
 Deducción formal de la eficiencia del exacto & 15\,\% & Sección~\ref{sec:eficiencia-exacta}: $Q=\sum_c\sum_j1=Cn$, cotas de tiempo $\Theta(Cn)$, $Q=Hn\le Cn$, $A\le n\sum P_\ell$, casos favorable y sin poda; corrección de la poda (lema~\ref{lem:incompatible}, proposiciones~\ref{prop:cota} y~\ref{prop:poda}, invariante~\ref{inv:recorrido}). & \codigo{validar.py} pruebas 3, 11, 12, 13; tabla~\ref{tab:casos-poda}. \\
 Heurística o aproximación: diseño, eficiencia y cota & 15\,\% & Secciones~\ref{sec:rondas} ($Q=\sum a_r(t_r-t_{r-1})$, $\Theta(Cn_0\log C)$), \ref{sec:local} ($Q\le\min(B,m\min(C,1+LS))$, óptimo local) y \ref{sec:reparto} ($Q=Cm$, cota aditiva de la proposición~\ref{prop:aditiva}, calidad frente al óptimo); NP-dureza en la sección~\ref{sec:reduccion}. & \codigo{validar.py} pruebas 5--10, 14, 16, 16d; tablas~\ref{tab:calidad} y~\ref{tab:calidad-B}. \\
 Validación experimental & 15\,\% & Sección~\ref{sec:experimentos}: cinco $n$ crecientes, mediana de tres cronometrajes, relojes separados, ajuste $C(\alpha+\beta n)$, tabla~\ref{tab:teoria-n}, figuras~\ref{fig:tiempo-n}--\ref{fig:presupuesto}. & \codigo{resultados/*.csv}, \codigo{comparar\_campanas.py}, \codigo{tablas\_informe.py}. \\
-Sustentación & 45\,\% & Demostración en vivo de la sección~\ref{sec:ejecucion}; deducciones, trazas y tablas de las secciones~\ref{sec:exacta} a~\ref{sec:reparto} para explicar sin notas. & Cuaderno \codigo{Proyecto\_ADA\_Colab.ipynb} y \codigo{probar\_cuaderno.py}. \\
+Sustentación & 45\,\% & Demostración en vivo de la sección~\ref{sec:ejecucion}; deducciones, trazas y tablas de las secciones~\ref{sec:exacta} a~\ref{sec:reparto} para explicar sin notas. & \codigo{Prueba\_Proyecto\_ADA.ipynb} y \codigo{probar\_cuaderno.py}. \\
 \bottomrule
 \end{tabularx}
 \caption{Correspondencia entre la rúbrica del enunciado y la evidencia.}

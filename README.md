@@ -1,10 +1,12 @@
 # Búsqueda de configuraciones de prompts bajo presupuesto limitado
 
+**[Abrir demostración CPU y GPU en Colab](https://colab.research.google.com/github/jucastellanosv-stack/proyecto-oraculo-ada/blob/main/notebooks/Prueba_Proyecto_ADA.ipynb)**
+
 **Análisis y Diseño de Algoritmos · Universidad Nacional de Colombia · 2026-2**
 
 Juan Fernando Castellanos Villa y Juan David Carvajal
 
-[Informe (PDF)](informe/informe-algoritmos.pdf) · [Fuente LaTeX](informe/informe.tex) · [Cuaderno de Colab](notebooks/Proyecto_ADA_Colab.ipynb) · [Abrir en Colab](https://colab.research.google.com/github/jucastellanosv-stack/proyecto-oraculo-ada/blob/main/notebooks/Proyecto_ADA_Colab.ipynb) · [Resultados](resultados/)
+[Informe (PDF)](informe/informe-algoritmos.pdf) · [Fuente LaTeX](informe/informe.tex) · [Cuaderno original del simulador](notebooks/Proyecto_ADA_Colab.ipynb) · [Resultados](resultados/)
 
 ## Problema y métodos
 
@@ -12,13 +14,12 @@ Una configuración elige una opción en cada categoría del prompt (Rol, Estrate
 
 El informe compara la búsqueda exhaustiva (`Q = C·n`), el backtracking con poda por la cota `U(p)` (`Q = H·n ≤ C·n`), el descarte por rondas o *Successive Halving* (`Q = Σ a_r (t_r − t_{r−1})`), la búsqueda local por coordenadas y el reparto uniforme frente al adaptativo. Incluye las demostraciones, una cota aditiva de calidad para el reparto uniforme, la reducción desde Cobertura Máxima y la validación experimental con cinco tamaños de `n`.
 
-## Demostración en Colab en tres pasos
+## Demostración en Colab
 
-1. Abre el cuaderno con el enlace **Abrir en Colab**. Como el repositorio es privado, autoriza a Colab en la pestaña GitHub con **Incluir repositorios privados**. Otra opción es descargar el `.ipynb` y subirlo en **Archivo → Subir cuaderno**. Deja el entorno en CPU.
-2. Ejecuta una vez la celda **Paso 1. Preparar el entorno**.
-3. En **Paso 2. Demostración en vivo**, cambia `B`, `n`, la semilla, las opciones por categoría o los métodos, y ejecuta esa misma celda. Por ejemplo, con `n = 100` pasa de `B = 576` a `B = 1152`: Local sube de 500 a 1100 consultas y Rondas muestra de 448 a 1132. En la celda **Caso pequeño**, cambia `P2` de `Rol=0` a `Rol=1` y la ganadora pasa de 00 a 11.
+Si Colab pide acceso, abre la pestaña **GitHub** de **Archivo → Abrir cuaderno**, marca **Incluir repositorios privados** y autoriza una cuenta de GitHub con acceso al repositorio. También puedes descargar el [archivo de la demostración](notebooks/Prueba_Proyecto_ADA.ipynb) desde GitHub y seleccionarlo en **Archivo → Subir cuaderno**. Para usar esta opción sin acceso a GitHub, pide al equipo que te envíe el archivo.
 
-La tabla y las gráficas se descargan en CSV y PNG desde los enlaces de la salida. La campaña completa se ejecuta aparte con la casilla `ejecutar_campanas`.
+- **Simulador en CPU.** Conecta un entorno de CPU y ejecuta **Preparar el entorno en CPU** y luego **Demostración en vivo**. Ajusta el presupuesto, las instancias y los métodos en el formulario. **Caso pequeño editable** permite repetir el ejemplo de la sección 2.1. La tabla y las gráficas se pueden descargar. Para repetir las campañas comparativas del informe, marca la casilla en **Reproducir los experimentos** y ejecuta esa celda.
+- **Modelo real en GPU.** Cambia el tipo de entorno de Colab a **GPU T4** y conecta. En **GPU 1. Preparar la sesión**, marca la casilla y ejecuta la celda. Al ver «Preparación lista», reinicia la sesión desde **Entorno de ejecución → Reiniciar sesión** y ejecuta **GPU 2. Cargar el modelo del curso** y **GPU 3. Probar la búsqueda del equipo**, en ese orden. Al final del cuaderno está la transcripción de la prueba del equipo. El ensayo cubrió la búsqueda local sobre dos preguntas y evaluó dos configuraciones con las cuatro consultas disponibles.
 
 ## Reproducción y pruebas
 
@@ -68,7 +69,7 @@ Con Git Bash también funciona `bash scripts/reproducir.sh --sin-experimentos`; 
 | `python3 -B pruebas/probar_cuaderno.py` | Ejecución real de las celdas con nbclient: consultas 500/448, 1100/1132, 800/954 y 0/0 sin ganador; descargas y caso pequeño |
 | `python3 -B pruebas/comparar_campanas.py ANTES resultados` | 445 y 300 filas idénticas fuera de las columnas de tiempo; 56/56 cifras del informe anterior |
 
-La prueba automática del cuaderno se ejecutó en Jupyter/IPython local mediante nbclient. Además, el equipo probó la demostración en Google Colab (anexo A del informe). Los métodos para el oráculo real en GPU ([src/heuristicas_oraculo.py](src/heuristicas_oraculo.py)) solo se probaron con un oráculo simulado.
+Las pruebas automáticas ejecutan el cuaderno original en Jupyter/IPython local con nbclient y comprueban los métodos Local y Rondas con un oráculo simulado. El equipo probó el simulador y, en una sesión de Colab con GPU, ejecutó la búsqueda local con el modelo real. El alcance de ambas ejecuciones se documenta en la sección 12 del informe.
 
 ## Archivos
 
@@ -78,7 +79,7 @@ La prueba automática del cuaderno se ejecutó en Jupyter/IPython local mediante
 | [src/](src/) | Simulador y algoritmos (`proyecto_ada.py`), demostración de Colab, adaptador para el oráculo del curso, generación de tablas y compilación del informe (`armar_informe.py`). |
 | [pruebas/](pruebas/) | Comprobaciones del simulador, de las heurísticas del oráculo, del cuaderno y comparación de campañas. |
 | [resultados/](resultados/) | CSV de corridas y promedios, entorno y relojes, seis figuras y cotejo con el informe anterior. |
-| [notebooks/](notebooks/) | Cuaderno autónomo de Colab, generado por `scripts/generar_cuaderno.py`. |
+| [notebooks/](notebooks/) | Cuaderno de sustentación con demostraciones en CPU y GPU. El cuaderno original de CPU se genera con `scripts/generar_cuaderno.py`. |
 | [scripts/](scripts/) | Reproducción completa y generación del cuaderno. |
 
 Las cifras ambiguas del enunciado se confirmaron en el repositorio del curso, en la copia [JuManoel/ADA-2026-2-GP01 @ 4d8358d](https://github.com/JuManoel/ADA-2026-2-GP01/tree/4d8358dd7df9f73710d80e0367ed7d95b54208c5). El informe identifica cada archivo y cada valor usado.

@@ -21,13 +21,12 @@ y el ejemplo de presupuesto; y (iii) el informe anterior del equipo, del que con
 respuestas y los métodos. La sección~\ref{sec:supuestos} registra en qué difieren y qué adoptamos.
 
 \paragraph{Alcance.} El oráculo del curso genera respuestas reales con un modelo de lenguaje (Qwen3-1.7B
-por defecto) en una GPU de Colab y las califica con verificadores de restricciones. En este entorno no hay
-GPU, así que simulamos las respuestas con reglas explícitas. Las conclusiones sobre precisión valen para el
-simulador. A modelo, semilla y lote fijos, se transfieren al oráculo los conteos de los métodos con asignación
+por defecto) en una GPU de Colab y las califica con verificadores de restricciones. Las campañas comparativas se ejecutaron en CPU
+con respuestas simuladas. Las conclusiones comparativas sobre precisión se refieren al simulador. A modelo, semilla y lote fijos, se transfieren al oráculo los conteos de los métodos con asignación
 predeterminada (exhaustiva, uniforme, rondas y aleatoria) y la cota de consultas de la búsqueda local; el
 gasto efectivo de la búsqueda local depende de su trayectoria, y la poda usa reglas visibles que el oráculo
-no ofrece. Dejamos además una celda lista para ejecutar los mismos métodos con el oráculo real
-(sección~\ref{sec:ejecucion}); esa ejecución en GPU no se ha realizado.
+no ofrece. El equipo ensayó la búsqueda local con el modelo real en una GPU de Colab, sobre dos
+preguntas de búsqueda (sección~\ref{sec:ejecucion}).
 
 \paragraph{Sobre esta versión.} El paquete fuente original (código, cuaderno, \LaTeX{} y CSV) no estuvo
 disponible. El código se reconstruyó a partir del informe anterior y se comprobó de dos formas:

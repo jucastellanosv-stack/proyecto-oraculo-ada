@@ -187,8 +187,8 @@ Estudiamos cómo escoger una configuración de prompt, formada por una opción e
 ranuras, cuando cada evaluación (configuración, instancia) cuesta una consulta y el número de consultas
 está limitado por un presupuesto $B$. Tomamos la estructura del repositorio del curso (Proyecto Oráculo):
 cinco ranuras con ocho opciones, $C=8^5=32\,768$ configuraciones, $n=100$ instancias de búsqueda,
-87 de validación, puntuación todo-o-nada y caché de respuestas. Como no disponemos de GPU, las
-respuestas se simulan con reglas explícitas. Comparamos búsqueda exhaustiva, backtracking con poda por
+87 de validación, puntuación todo-o-nada y caché de respuestas. Las campañas comparativas se ejecutaron en CPU
+con respuestas simuladas mediante reglas explícitas. Comparamos búsqueda exhaustiva, backtracking con poda por
 cota superior, descarte por rondas (\emph{Successive Halving}, sobre todo el espacio o sobre una muestra),
 búsqueda local por coordenadas, reparto uniforme y la búsqueda aleatoria del cuaderno del curso. Para
 cada método damos contrato, pseudocódigo, traza, corrección y conteo exacto o cota: $Q=Cn=3\,276\,800$
@@ -203,8 +203,7 @@ tiempos de la exhaustiva crecen de forma aproximadamente lineal en $C$ y en $n$,
 $\Theta(Cn)$. Con el tope de 10\,000 consultas del cuaderno, el reparto uniforme y las rondas sobre todo
 el espacio no pueden ni empezar, y la búsqueda local obtiene, en esperanza, casi la misma precisión que el
 óptimo exacto con menos del 0,3\,\% de sus consultas. Una corrida aparte con los parámetros del informe
-anterior reproduce sus 56 cifras no temporales. Los tiempos son de pared en CPU y las precisiones son del
-simulador, no de un modelo real.
+anterior reproduce sus 56 cifras no temporales. El ensayo de búsqueda local con el modelo real en Colab se documenta en la sección~\ref{sec:ejecucion}.
 \end{abstract}
 
 \tableofcontents
@@ -234,13 +233,12 @@ y el ejemplo de presupuesto; y (iii) el informe anterior del equipo, del que con
 respuestas y los métodos. La sección~\ref{sec:supuestos} registra en qué difieren y qué adoptamos.
 
 \paragraph{Alcance.} El oráculo del curso genera respuestas reales con un modelo de lenguaje (Qwen3-1.7B
-por defecto) en una GPU de Colab y las califica con verificadores de restricciones. En este entorno no hay
-GPU, así que simulamos las respuestas con reglas explícitas. Las conclusiones sobre precisión valen para el
-simulador. A modelo, semilla y lote fijos, se transfieren al oráculo los conteos de los métodos con asignación
+por defecto) en una GPU de Colab y las califica con verificadores de restricciones. Las campañas comparativas se ejecutaron en CPU
+con respuestas simuladas. Las conclusiones comparativas sobre precisión se refieren al simulador. A modelo, semilla y lote fijos, se transfieren al oráculo los conteos de los métodos con asignación
 predeterminada (exhaustiva, uniforme, rondas y aleatoria) y la cota de consultas de la búsqueda local; el
 gasto efectivo de la búsqueda local depende de su trayectoria, y la poda usa reglas visibles que el oráculo
-no ofrece. Dejamos además una celda lista para ejecutar los mismos métodos con el oráculo real
-(sección~\ref{sec:ejecucion}); esa ejecución en GPU no se ha realizado.
+no ofrece. El equipo ensayó la búsqueda local con el modelo real en una GPU de Colab, sobre dos
+preguntas de búsqueda (sección~\ref{sec:ejecucion}).
 
 \paragraph{Sobre esta versión.} El paquete fuente original (código, cuaderno, \LaTeX{} y CSV) no estuvo
 disponible. El código se reconstruyó a partir del informe anterior y se comprobó de dos formas:
@@ -975,7 +973,7 @@ del código actual: las cinco corridas del caso principal gastan exactamente 247
 
 \begin{table}[H]
 \centering\scriptsize
-\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_rondas.tex ---
+\resizebox{\linewidth}{!}{% --- fuente\tablas\tabla_rondas.tex ---
 % Generado por tablas_informe.py desde resultados/*.csv
 \begin{tabular}{rrr|rrr|rrr|rrr}
 \toprule
@@ -1312,7 +1310,7 @@ caso principal ($m=8$, $n=100$) garantiza una brecha de a lo sumo 0,92, muy holg
 
 \begin{table}[H]
 \centering\small
-\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_calidad.tex ---
+\resizebox{\linewidth}{!}{% --- fuente\tablas\tabla_calidad.tex ---
 % Generado por tablas_informe.py desde resultados/*.csv
 \begin{tabular}{llrrcrcc}
 \toprule
@@ -1339,7 +1337,7 @@ ALG/OPT: media con OPT $>0$. Generada desde \codigo{resultados/experimentos.csv}
 
 \begin{table}[H]
 \centering\small
-\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_calidad_presupuesto.tex ---
+\resizebox{\linewidth}{!}{% --- fuente\tablas\tabla_calidad_presupuesto.tex ---
 % Generado por tablas_informe.py desde resultados/*.csv
 \begin{tabular}{rccccc}
 \toprule
@@ -1410,7 +1408,7 @@ Punto & Enunciado / informe anterior & Repositorio del curso y supuesto adoptado
 \midrule
 Categorías & Rol, Estrategia, Formato, Verificación, Recordatorio. & Rol, Estrategia, Formato, Estilo, Cierre (Cierre funde Verificación y Recordatorio). Se conserva el significado del Word y se usan los nombres operativos. & Solo cambian nombres. \\
 Conteo de consultas & Sin memoria en la fórmula de rondas. & Caché por configuración, instancia, semilla y modelo: lo ya generado no se vuelve a pagar. Adoptamos el conteo con memoria. & Para cobrar repeticiones habría que cambiar \codigo{Consultas}. \\
-Respuestas & Instancias sintéticas; GPU. & Respuestas reales de un modelo (Qwen3-1.7B) en GPU T4 con verificadores. Sin GPU, simulamos; dejamos \codigo{heuristicas\_oraculo.py} para el oráculo real. & Ejecutar la celda en Colab con GPU y reportar esos resultados. \\
+Respuestas & Instancias sintéticas; GPU. & El oráculo del curso genera respuestas con un modelo real y las califica con verificadores. Para comparar métodos usamos el simulador en CPU. & La sección~\ref{sec:ejecucion} documenta el ensayo de búsqueda local en Colab. Si se exige comparar métodos con el oráculo real, repetir allí las campañas. \\
 $n_r=n_02^r$ & Desde la ronda en que $n_02^r>n$ se piden más instancias de las que hay. & $t_r=\min(n,n_02^r)$. & --- \\
 Búsqueda local & «$\sum k_i$ evaluaciones por pasada», $O(Ik_{\max}n_0)$. & Evaluaciones de configuraciones de $m$ instancias; con memoria, a lo sumo $S$ nuevas por pasada; $m=n$ como aconseja el cuaderno. & Cambiar \codigo{m\_local} (en la demo, el campo avanzado). \\
 Uniforme: $B=Cm$ & Solo si $C$ divide a $B$ y $B\le Cn$. & $m=\min(n,\lfloor B/C\rfloor)$; con $B<C$ no hay ganador. & --- \\
@@ -1597,7 +1595,7 @@ filas; \codigo{pruebas/comparar\_campanas.py}).
 
 \begin{table}[H]
 \centering\small
-\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_principal.tex ---
+\resizebox{\linewidth}{!}{% --- fuente\tablas\tabla_principal.tex ---
 % Generado por tablas_informe.py desde resultados/*.csv
 \begin{tabular}{lrrrrrrrr}
 \toprule
@@ -1638,7 +1636,7 @@ problema».
 
 \begin{table}[H]
 \centering\small
-\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_cuaderno.tex ---
+\resizebox{\linewidth}{!}{% --- fuente\tablas\tabla_cuaderno.tex ---
 % Generado por tablas_informe.py desde resultados/*.csv
 \begin{tabular}{lrrrrrrrr}
 \toprule
@@ -1704,7 +1702,7 @@ contraste para cada método con el conteo que gobierna su tiempo.
 
 \begin{table}[H]
 \centering\small
-\resizebox{\linewidth}{!}{\begin{minipage}{1.18\linewidth}\centering% --- fuente/tablas/tabla_teoria_n.tex ---
+\resizebox{\linewidth}{!}{\begin{minipage}{1.18\linewidth}\centering% --- fuente\tablas\tabla_teoria_n.tex ---
 % Generado por tablas_informe.py desde resultados/*.csv
 \begin{tabular}{lrrrrrr}
 \toprule
@@ -1846,7 +1844,7 @@ $a\cdot Cn$, lo que es compatible con $\Theta(Cn)$ en este rango.}
 
 \begin{table}[H]
 \centering\small
-\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_temperatura.tex ---
+\resizebox{\linewidth}{!}{% --- fuente\tablas\tabla_temperatura.tex ---
 % Generado por tablas_informe.py desde resultados/*.csv
 \begin{tabular}{lrrrrrrrr}
 \toprule
@@ -1872,7 +1870,7 @@ búsqueda local, en una.
 
 \begin{table}[H]
 \centering\small
-\resizebox{\linewidth}{!}{% --- fuente/tablas/tabla_presupuesto.tex ---
+\resizebox{\linewidth}{!}{% --- fuente\tablas\tabla_presupuesto.tex ---
 % Generado por tablas_informe.py desde resultados/*.csv
 \begin{tabular}{r|rr|rr|rrr|r|rr}
 \toprule
@@ -2032,29 +2030,30 @@ Compilar con pdf\LaTeX.
 
 \subsection{Demostración en Google Colab}
 
-El cuaderno \codigo{notebooks/Proyecto\_ADA\_Colab.ipynb} es autónomo: trae el código integrado y funciona en
-CPU, sin rutas locales ni GPU. El flujo tiene dos pasos. \emph{Paso 1}: ejecutar una vez la celda «Preparar el
-entorno». \emph{Paso 2}: cambiar los campos del formulario «Demostración en vivo» y ejecutar esa misma celda.
-El formulario tiene $B$, $n$ y la semilla; un deslizador de 1 a 8 opciones por categoría (Rol, Estrategia,
-Formato, Estilo, Cierre), con $|C|$ calculado automáticamente; una casilla por método; y los ajustes
-avanzados $n_0$, $m$ y $L$. Debajo aparecen los parámetros efectivos, la tabla (ganadora, estado, consultas,
-saldo, precisión de selección, de búsqueda y de validación, tiempo), dos gráficas, el costo de la referencia
-fuera de $B$ y enlaces para descargar la tabla en CSV y las gráficas en PNG. Al cambiar $B$ cada heurística se
-ejecuta con el nuevo presupuesto y la referencia exhaustiva se reutiliza; al cambiar la instancia ($k$, $n$ o
-semilla) la referencia se recalcula. Cada ejecución borra la salida anterior y una entrada inválida muestra
-solo el mensaje de error. La celda «Caso pequeño de la sección 2.1» permite editar las reglas de la
-tabla~\ref{tab:ejemplo}. La campaña larga es una acción aparte (casilla \codigo{ejecutar\_campanas}) que no
-depende de widgets y ofrece el resultado comprimido para descargar.
+Abrir la \href{https://colab.research.google.com/github/jucastellanosv-stack/proyecto-oraculo-ada/blob/main/notebooks/Prueba_Proyecto_ADA.ipynb}{demostración en Colab} para ver el simulador y el ensayo con el modelo real.
+El archivo se llama \codigo{Prueba\_Proyecto\_ADA.ipynb}. Para acceder al repositorio privado, autorizar en Colab una cuenta
+de GitHub con acceso mediante la opción «Incluir repositorios privados». También se puede obtener el
+archivo del equipo y abrirlo en Colab desde «Archivo \(\to\) Subir cuaderno».
 
-\paragraph{Oráculo real.} En el cuaderno del curso (\codigo{proyecto\_oraculo.ipynb}), con GPU T4, ejecutar
-las celdas 1 a 3 y pegar en la celda 4 el contenido de \codigo{src/heuristicas\_oraculo.py}, fijando antes
-\codigo{METODO} en \codigo{"local"} o \codigo{"rondas"} (un método por ejecución). La celda llama a
-\codigo{oraculo.evaluar} con diccionarios de índices en el orden de \codigo{RANURAS}, temperatura 0,0, semilla 1
-y las instancias de búsqueda; cuenta las parejas distintas de esa búsqueda (la caché persistente puede tener
-más) y deja definidas \codigo{mejor} e \codigo{INSTANCIAS}, como piden las celdas siguientes. Si $B$ no alcanza
-ni para la primera muestra, se detiene con un mensaje. La celda de validación del cuaderno usa por omisión
-$n=30$ de las 87 instancias; para comparar con este informe, usar todas. Lo probamos con un oráculo simulado
-de la misma interfaz; no verificamos la generación, la persistencia ni la exportación reales por falta de GPU.
+\paragraph{Simulador en CPU.} Ejecutar «Preparar el entorno en CPU» y luego «Demostración en vivo».
+El formulario permite variar $B$, $n$, la semilla, las opciones de cada ranura y los métodos. La salida
+incluye una tabla de resultados descargable en CSV y gráficas en PNG. La celda «Caso pequeño editable»
+reproduce el ejemplo de la tabla~\ref{tab:ejemplo}. La campaña principal y el cotejo histórico se realizaron
+en CPU con el simulador. Para repetirlos, marcar \codigo{ejecutar\_campanas} en «Reproducir los experimentos».
+El generador y las pruebas automáticas usan el cuaderno original \codigo{Proyecto\_ADA\_Colab.ipynb}.
+
+\paragraph{Búsqueda local con el modelo real.} Elegir un entorno con GPU T4 y conectar. Marcar la casilla
+de «GPU 1. Preparar la sesión» y ejecutar la celda. Cuando aparezca «Preparación lista», reiniciar la sesión
+desde el menú «Entorno de ejecución» y ejecutar «GPU 2. Cargar el modelo del curso» y «GPU 3. Probar la
+búsqueda del equipo», en ese orden.
+
+\paragraph{Evidencia del equipo.} En Colab se evaluaron dos configuraciones sobre las primeras dos
+preguntas de búsqueda. Con $B=4$, se consumieron las cuatro consultas y el estado fue
+\codigo{presupuesto\_agotado}. La transcripción guardada en el cuaderno registra una Tesla T4 y una
+mejor precisión de búsqueda de 0,0\,\% en esas dos preguntas. Las barras de progreso muestran
+\codigo{00:25} y \codigo{00:20}, con $12{,}62$ y $10{,}45$ segundos por instancia, respectivamente.
+La evidencia en GPU se limita a la búsqueda local sobre ese lote. Las pruebas automáticas de Local
+y Rondas usan un oráculo simulado de la misma interfaz.
 
 \subsection{Rúbrica y evidencia}
 
@@ -2073,7 +2072,7 @@ Formalización ($n$, entrada, salida, objetivo) & 10\,\% & Sección~\ref{sec:for
 Deducción formal de la eficiencia del exacto & 15\,\% & Sección~\ref{sec:eficiencia-exacta}: $Q=\sum_c\sum_j1=Cn$, cotas de tiempo $\Theta(Cn)$, $Q=Hn\le Cn$, $A\le n\sum P_\ell$, casos favorable y sin poda; corrección de la poda (lema~\ref{lem:incompatible}, proposiciones~\ref{prop:cota} y~\ref{prop:poda}, invariante~\ref{inv:recorrido}). & \codigo{validar.py} pruebas 3, 11, 12, 13; tabla~\ref{tab:casos-poda}. \\
 Heurística o aproximación: diseño, eficiencia y cota & 15\,\% & Secciones~\ref{sec:rondas} ($Q=\sum a_r(t_r-t_{r-1})$, $\Theta(Cn_0\log C)$), \ref{sec:local} ($Q\le\min(B,m\min(C,1+LS))$, óptimo local) y \ref{sec:reparto} ($Q=Cm$, cota aditiva de la proposición~\ref{prop:aditiva}, calidad frente al óptimo); NP-dureza en la sección~\ref{sec:reduccion}. & \codigo{validar.py} pruebas 5--10, 14, 16, 16d; tablas~\ref{tab:calidad} y~\ref{tab:calidad-B}. \\
 Validación experimental & 15\,\% & Sección~\ref{sec:experimentos}: cinco $n$ crecientes, mediana de tres cronometrajes, relojes separados, ajuste $C(\alpha+\beta n)$, tabla~\ref{tab:teoria-n}, figuras~\ref{fig:tiempo-n}--\ref{fig:presupuesto}. & \codigo{resultados/*.csv}, \codigo{comparar\_campanas.py}, \codigo{tablas\_informe.py}. \\
-Sustentación & 45\,\% & Demostración en vivo de la sección~\ref{sec:ejecucion}; deducciones, trazas y tablas de las secciones~\ref{sec:exacta} a~\ref{sec:reparto} para explicar sin notas. & Cuaderno \codigo{Proyecto\_ADA\_Colab.ipynb} y \codigo{probar\_cuaderno.py}. \\
+Sustentación & 45\,\% & Demostración en vivo de la sección~\ref{sec:ejecucion}; deducciones, trazas y tablas de las secciones~\ref{sec:exacta} a~\ref{sec:reparto} para explicar sin notas. & \codigo{Prueba\_Proyecto\_ADA.ipynb} y \codigo{probar\_cuaderno.py}. \\
 \bottomrule
 \end{tabularx}
 \caption{Correspondencia entre la rúbrica del enunciado y la evidencia.}
@@ -2104,14 +2103,14 @@ El hallazgo más importante para el uso real es el sobreajuste: con 32\,768 cand
 precisiones cercanas al 10\,\%, el óptimo exacto sobre $n$ casi nunca coincide con la mejor configuración en
 esperanza (la iguala en 4 de 25 lotes y el desempate no la elige). La validación separada es indispensable
 para no confundir suerte con calidad. Los resultados de precisión dependen del simulador, de la muestra inicial
-y del presupuesto: no prueban una superioridad universal ni una precisión futura determinada, y deben
-repetirse con el oráculo real en GPU, que no hemos ejecutado.
+y del presupuesto. Generalizar la comparación al oráculo real requiere repetir las campañas con el modelo.
+El ensayo en GPU se limitó a la búsqueda local sobre dos preguntas (sección~\ref{sec:ejecucion}).
 
 La dificultad NP no se puede concluir del mapeo original sin aclarar el modelo y la codificación.
 Demostramos la reducción para una versión generalizada con reglas disyuntivas y, como complemento, que las
 reglas conjuntivas son NP-difíciles cuando $d$ es parte de la entrada; con $d=5$ fijo el problema es polinomial
 por fuerza bruta. Antes de entregar, el grupo debe confirmar con la docente la adopción de la estructura del
-repositorio, el uso del simulador mientras no se ejecute el oráculo real y la formulación de la reducción.
+repositorio, el uso del simulador para las campañas comparativas y la formulación de la reducción.
 
 % --- secciones/14_referencias.tex ---
 \begin{thebibliography}{99}

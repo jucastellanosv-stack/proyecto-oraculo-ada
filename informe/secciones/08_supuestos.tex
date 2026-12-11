@@ -42,7 +42,7 @@ Punto & Enunciado / informe anterior & Repositorio del curso y supuesto adoptado
 \midrule
 Categorías & Rol, Estrategia, Formato, Verificación, Recordatorio. & Rol, Estrategia, Formato, Estilo, Cierre (Cierre funde Verificación y Recordatorio). Se conserva el significado del Word y se usan los nombres operativos. & Solo cambian nombres. \\
 Conteo de consultas & Sin memoria en la fórmula de rondas. & Caché por configuración, instancia, semilla y modelo: lo ya generado no se vuelve a pagar. Adoptamos el conteo con memoria. & Para cobrar repeticiones habría que cambiar \codigo{Consultas}. \\
-Respuestas & Instancias sintéticas; GPU. & Respuestas reales de un modelo (Qwen3-1.7B) en GPU T4 con verificadores. Sin GPU, simulamos; dejamos \codigo{heuristicas\_oraculo.py} para el oráculo real. & Ejecutar la celda en Colab con GPU y reportar esos resultados. \\
+Respuestas & Instancias sintéticas; GPU. & El oráculo del curso genera respuestas con un modelo real y las califica con verificadores. Para comparar métodos usamos el simulador en CPU. & La sección~\ref{sec:ejecucion} documenta el ensayo de búsqueda local en Colab. Si se exige comparar métodos con el oráculo real, repetir allí las campañas. \\
 $n_r=n_02^r$ & Desde la ronda en que $n_02^r>n$ se piden más instancias de las que hay. & $t_r=\min(n,n_02^r)$. & --- \\
 Búsqueda local & «$\sum k_i$ evaluaciones por pasada», $O(Ik_{\max}n_0)$. & Evaluaciones de configuraciones de $m$ instancias; con memoria, a lo sumo $S$ nuevas por pasada; $m=n$ como aconseja el cuaderno. & Cambiar \codigo{m\_local} (en la demo, el campo avanzado). \\
 Uniforme: $B=Cm$ & Solo si $C$ divide a $B$ y $B\le Cn$. & $m=\min(n,\lfloor B/C\rfloor)$; con $B<C$ no hay ganador. & --- \\
