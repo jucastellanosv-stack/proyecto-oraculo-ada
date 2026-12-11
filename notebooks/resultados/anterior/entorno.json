@@ -1,0 +1,36 @@
+{
+  "campana": "anterior",
+  "python": "3.14.3",
+  "implementacion": "CPython",
+  "sistema": "Windows-11-10.0.26300-SP0",
+  "procesador": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+  "cpus": 12,
+  "fecha": "2026-11-29 19:17:57",
+  "semillas": [
+    11,
+    22,
+    33,
+    44,
+    55
+  ],
+  "repeticiones_tiempo": 3,
+  "parametros": {
+    "k": [
+      2,
+      2,
+      3,
+      3,
+      4
+    ],
+    "n": 150,
+    "n_reserva": 100,
+    "B": 1152,
+    "n0": 2,
+    "m": 8,
+    "limite_pasadas": 10,
+    "p_restringir": 0.55,
+    "peso_preferida": 4
+  },
+  "medida": "tiempo transcurrido (reloj de pared) con time.perf_counter; ejecución en CPU, sin GPU",
+  "matplotlib": "3.10.9"
+}
