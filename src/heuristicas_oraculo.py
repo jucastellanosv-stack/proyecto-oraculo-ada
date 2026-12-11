@@ -80,31 +80,110 @@ def config_de_indice(indice):
     return dict(zip(RANURAS, reversed(valores)), temperatura=TEMPERATURA)
 
 
-def busqueda_local(contador, instancias, inicial=None, limite_pasadas=LIMITE_PASADAS):
-    """Ascenso por coordenadas: misma muestra para todas, solo mejoras estrictas."""
-    actual = inicial or dict({r: 0 for r in RANURAS}, temperatura=TEMPERATURA)
-    r = contador.evaluar(actual, instancias)
-    if r is None:
+def busqueda_local(contador, instancias, inicial=None, limite_pasadas=LIMITE_PASADAS,
+                   regla=None):
+    """Busca con la misma muestra completa y el mismo contador en cada alternativa."""
+    if regla is not None and (type(regla) is not int or regla not in (1, 2, 3)):
+        raise ValueError("regla debe ser 1, 2 o 3")
+
+    def evaluar(config):
+        resultado = contador.evaluar(config, instancias)
+        if resultado is not None:
+            contador.anotar(resultado.precision)
+        return resultado
+
+    def agotar(etapa, ranura, vecino):
+        if regla is not None:
+            indices = tuple(vecino[r] for r in RANURAS)
+            contador.detalle_terminacion = (
+                f"{etapa}, ranura {ranura}, índice {vecino[ranura]}, "
+                f"configuración pendiente {indices}"
+            )
+        return "presupuesto_agotado"
+
+    def ascender(ganador, ranuras, pasadas, etapa):
+        for pasada in range(1, pasadas + 1):
+            anterior = ganador
+            for ranura in ranuras:
+                _, actual = ganador
+                for indice in range(len(CATALOGO[ranura])):
+                    vecino = dict(actual, **{ranura: indice})
+                    resultado = evaluar(vecino)
+                    if resultado is None:
+                        return ganador, agotar(f"{etapa}, pasada {pasada}", ranura, vecino)
+                    if resultado.precision > ganador[0]:
+                        ganador = resultado.precision, vecino
+            if ganador == anterior:
+                return ganador, "convergencia"
+        return ganador, "limite_pasadas"
+
+    inicial = inicial or dict({r: 0 for r in RANURAS}, temperatura=TEMPERATURA)
+    resultado = evaluar(inicial)
+    if resultado is None:
+        if regla is not None:
+            contador.detalle_terminacion = "Evaluación de la configuración inicial"
         return None, "sin_ganador"
-    p_actual = r.precision
-    contador.anotar(p_actual)
-    for _ in range(limite_pasadas):
-        cambio = False
+    partida = resultado.precision, inicial
+    if regla is None:
+        return ascender(partida, RANURAS, limite_pasadas, "Búsqueda grupal")
+    if limite_pasadas <= 0:
+        return partida, "limite_pasadas"
+
+    if regla == 1:
+        ganador, estado = ascender(partida, RANURAS, 1, "Pasada habitual")
+        if estado == "presupuesto_agotado":
+            return ganador, estado
+        _, base = ganador
         for ranura in RANURAS:
-            mejor_c, mejor_p = actual, p_actual
-            for v in range(len(CATALOGO[ranura])):
-                vecino = dict(actual, **{ranura: v})
-                r = contador.evaluar(vecino, instancias)
-                if r is None:
-                    return (mejor_p, mejor_c), "presupuesto_agotado"
-                contador.anotar(r.precision)
-                if r.precision > mejor_p:
-                    mejor_c, mejor_p = vecino, r.precision
-            if mejor_c != actual:
-                actual, p_actual, cambio = mejor_c, mejor_p, True
-        if not cambio:
-            return (p_actual, actual), "convergencia"
-    return (p_actual, actual), "limite_pasadas"
+            for indice in range(len(CATALOGO[ranura])):
+                if indice == base[ranura]:
+                    continue
+                vecino = dict(base, **{ranura: indice})
+                resultado = evaluar(vecino)
+                if resultado is None:
+                    return ganador, agotar("Vecindad final", ranura, vecino)
+                if resultado.precision > ganador[0]:
+                    ganador = resultado.precision, vecino
+        return ganador, "completo"
+
+    if regla == 2:
+        def prioridad(candidato):
+            precision, config = candidato
+            return -precision, tuple(config[r] for r in RANURAS)
+
+        caminos = [partida]
+        ganador = partida
+        for ranura in RANURAS:
+            por_indice = {}
+            for camino, (_, base) in enumerate(caminos, start=1):
+                for indice in range(len(CATALOGO[ranura])):
+                    vecino = dict(base, **{ranura: indice})
+                    resultado = evaluar(vecino)
+                    if resultado is None:
+                        return ganador, agotar(f"Camino {camino}", ranura, vecino)
+                    candidato = resultado.precision, vecino
+                    previo = por_indice.get(indice)
+                    if previo is None or prioridad(candidato) < prioridad(previo):
+                        por_indice[indice] = candidato
+                    if prioridad(candidato) < prioridad(ganador):
+                        ganador = candidato
+            caminos = sorted(por_indice.values(), key=prioridad)[:2]
+        return caminos[0], "completo"
+
+    primero, estado_primero = ascender(
+        partida, ("rol", "estrategia", "formato"), limite_pasadas, "Grupo 1"
+    )
+    if estado_primero == "presupuesto_agotado":
+        return primero, estado_primero
+    segundo, estado_segundo = ascender(
+        partida, ("estilo", "cierre"), limite_pasadas, "Grupo 2"
+    )
+    ganador = max((primero, segundo), key=lambda candidato: candidato[0])
+    if estado_segundo == "presupuesto_agotado":
+        return ganador, estado_segundo
+    if "limite_pasadas" in (estado_primero, estado_segundo):
+        return ganador, "limite_pasadas"
+    return ganador, "convergencia"
 
 
 def costo_plan(a0, n, n0):
