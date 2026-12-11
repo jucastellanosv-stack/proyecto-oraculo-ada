@@ -26,7 +26,8 @@ B = 10_000            # presupuesto de consultas nuevas (el cuaderno usa 100 x 1
 INSTANCIAS = busqueda  # noqa: F821  (las 100 instancias de búsqueda, de la celda 3)
 SEMILLA = 1           # semilla del oráculo (solo importa si temperatura > 0)
 TEMPERATURA = 0.0
-METODO = "local"      # "local" o "rondas"
+METODO = "rondas"  
+REGLA = 1    # "local" o "rondas"
 N0 = 2                # primera muestra de las rondas
 LIMITE_PASADAS = 10
 
@@ -120,8 +121,7 @@ def costo_plan(a0, n, n0):
         anterior, t = t, min(n, 2 * t)
 
 
-def rondas_muestra(contador, instancias, n0=N0, semilla=SEMILLA):
-    """Descarte por rondas sobre a0 configuraciones sorteadas cuyo plan cabe en B."""
+def rondas_muestra(contador, instancias, n0=N0, semilla=SEMILLA, regla=1):    """Descarte por rondas sobre a0 configuraciones sorteadas cuyo plan cabe en B."""
     C = math.prod(len(CATALOGO[r]) for r in RANURAS)
     n = len(instancias)
     restante = contador.B - contador.usadas
@@ -143,8 +143,19 @@ def rondas_muestra(contador, instancias, n0=N0, semilla=SEMILLA):
             return ganador, "presupuesto_agotado" if ganador else "sin_ganador"
         puntaje = {i: contador.evaluar(config_de_indice(i), instancias[:t]).precision
                    for i in activos}
-        activos.sort(key=lambda i: (-puntaje[i], i))     # desempate lexicográfico
-        ganador = (puntaje[activos[0]], config_de_indice(activos[0]))
+activos.sort(key=lambda i: (-puntaje[i], i))
+
+if regla == 2 and t == n:
+    finalistas = activos[:2]
+    ganador = (
+        puntaje[finalistas[0]],
+        config_de_indice(finalistas[0])
+    )
+else:
+    ganador = (
+        puntaje[activos[0]],
+        config_de_indice(activos[0])
+    )
         if t == n:                                        # solo muestras completas
             contador.anotar(ganador[0])
         if len(activos) == 1 or t == n:
@@ -153,6 +164,37 @@ def rondas_muestra(contador, instancias, n0=N0, semilla=SEMILLA):
         if len(activos) == 1:
             break
         anterior, t = t, min(n, 2 * t)
+        # REGLA 1: mejora local cambiando una ranura a la vez
+    if regla == 1 and ganador is not None:
+        mejor_p, mejor_config = ganador
+        hubo_mejora = True
+
+        while hubo_mejora:
+            hubo_mejora = False
+
+            for ranura in RANURAS:
+                for v in range(len(CATALOGO[ranura])):
+
+                    vecino = dict(mejor_config)
+                    vecino[ranura] = v
+
+                    if vecino == mejor_config:
+                        continue
+
+                    resultado = contador.evaluar(vecino, instancias)
+
+                    if resultado is None:
+                        return (mejor_p, mejor_config), "presupuesto_agotado"
+
+                    contador.anotar(resultado.precision)
+
+                    if resultado.precision > mejor_p:
+                        mejor_p = resultado.precision
+                        mejor_config = vecino
+                        hubo_mejora = True
+
+        ganador = (mejor_p, mejor_config)
+
     return ganador, "completo"
 
 
