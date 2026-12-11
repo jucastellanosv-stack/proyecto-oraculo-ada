@@ -15,7 +15,7 @@ de cada heurística frente al óptimo exacto, como en la comparación de heurís
 clases sobre el TSP.
 
 \paragraph{Fuentes y base de datos.} Usamos tres fuentes: (i) el enunciado del proyecto~\cite{enunciado},
-que gobierna el problema, las técnicas exigidas, los entregables y la calificación; (ii) el repositorio del curso,
+que define el problema y las técnicas requeridas; (ii) el repositorio del curso,
 Proyecto Oráculo~\cite{oraculo}, que fija la estructura de ranuras, opciones, particiones de instancias, caché
 y el ejemplo de presupuesto; y (iii) el informe anterior del equipo, del que conservamos el simulador de
 respuestas y los métodos. La sección~\ref{sec:supuestos} registra en qué difieren y qué adoptamos.
@@ -26,7 +26,7 @@ con respuestas simuladas. Las conclusiones comparativas sobre precisión se refi
 predeterminada (exhaustiva, uniforme, rondas y aleatoria) y la cota de consultas de la búsqueda local; el
 gasto efectivo de la búsqueda local depende de su trayectoria, y la poda usa reglas visibles que el oráculo
 no ofrece. El equipo ensayó la búsqueda local con el modelo real en una GPU de Colab, sobre dos
-preguntas de búsqueda (sección~\ref{sec:ejecucion}).
+preguntas de búsqueda (sección~\ref{sec:ensayo-gpu}).
 
 \paragraph{Sobre esta versión.} El paquete fuente original (código, cuaderno, \LaTeX{} y CSV) no estuvo
 disponible. El código se reconstruyó a partir del informe anterior y se comprobó de dos formas:

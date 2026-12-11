@@ -2,7 +2,7 @@
 
 \subsection{Diferencias de parámetros}
 
-El enunciado gobierna el problema y la rúbrica; para las cifras que el enunciado deja ambiguas consultamos
+El enunciado define el problema. Para resolver las discrepancias en los parámetros consultamos
 únicamente el repositorio del curso~\cite{oraculo}, en la copia
 \codigo{JuManoel/ADA-2026-2-GP01}, revisión \codigo{4d8358d} (\codigo{4d8358dd7df9f73710d80e0367ed7d95b54208c5}).
 La tabla~\ref{tab:parametros} identifica el archivo y la revisión de cada valor usado. Nuestro experimento
@@ -18,7 +18,7 @@ Valor del Word & Evidencia (revisión \codigo{4d8358d}) & Decisión & Escenario 
 \midrule
 $n=150$ instancias & \codigo{datos\_visibles.json}: 450 instancias; campo \codigo{split}: 100 «busqueda», 87 «validacion», 263 «descartada». La celda 5 de \codigo{proyecto\_oraculo.ipynb} menciona 150 y 300, pero los datos tienen 100 y 87. & $n=100$ de búsqueda y 87 de validación, reservadas hasta después de elegir. Instancias sintéticas propias con esas dimensiones. & Principal, cuaderno, presupuesto, temperatura. $n=150$ solo en la campaña «anterior». \\
 $|C|=3\,840$ con 5 categorías de hasta 4 opciones & Imposible: a lo sumo $4^5=1\,024$. \codigo{oraculo.py}, líneas 203--227 (\codigo{TEMPERATURAS}, \codigo{RANURAS}, \codigo{espacio()}): 5 ranuras de 8 opciones, $8^5=32\,768$. & $C=32\,768$ en el escenario principal. $3\,840=(4,4,4,6,10)$ solo como escenario histórico identificable (\codigo{C3840}). & Principal; \codigo{C3840} en «anterior». \\
-Ejemplo de $144$ & $(2,2,3,3,4)$ del informe anterior. & Ejemplo pequeño, tabla de rondas para el tablero y caso inicial de la demo. & Demo, tabla~\ref{tab:rondas144}, «anterior». \\
+Ejemplo de $144$ & $(2,2,3,3,4)$ del informe anterior. & Escenario de comparación con el informe anterior. & tabla~\ref{tab:rondas144}, «anterior». \\
 Temperatura: $|C|=432$ & Tres niveles (\codigo{TEMPERATURAS = [0.0, 0.3, 0.7]}) dan $3\cdot|C|$; $432=3\cdot144$ corresponde a 144 configuraciones base. & Con el espacio del curso: $3\cdot32\,768=98\,304$. & \codigo{temperatura}; 432 en «anterior». \\
 $B$ no fijado & Celda 8 de \codigo{proyecto\_oraculo.ipynb}: \codigo{MAX\_EVALS = 100} evaluaciones sobre \codigo{INSTANCIAS = busqueda} (100): 10\,000 consultas. & $B$ editable. $B=10\,000$ como tope realista; $B=8C$ como presupuesto amplio. & \codigo{cuaderno} y \codigo{presupuesto} ($B=10\,000$); \codigo{variar\_n}, \codigo{variar\_C}, \codigo{temperatura} ($8C$). \\
 $T(3\,840,2)=91\,444$ & $3\,840\cdot2\cdot\log_23\,840\approx91\,444{,}92$; con techo, 92\,160. Ninguno es un conteo de rondas discretas (sección~\ref{sec:rondas}). & $Q=\sum_ra_r(t_r-t_{r-1})$ con caché; control: 247\,808 para $C=32\,768$, $n=100$, $n_0=2$, $B=8C$. & Rondas. \\
@@ -26,8 +26,7 @@ $n_0=2$; $k_{\max}=4$ & El oráculo tiene 8 opciones por ranura. & Se conserva $
 \bottomrule
 \end{tabularx}
 \caption{Valor del Word, evidencia, decisión y escenario. Solo se consultaron en el repositorio externo los
-valores de esta tabla; la arquitectura, la rúbrica, los datos sintéticos y los entregables se rigen por el
-enunciado y por este proyecto.}
+valores de esta tabla. El simulador genera las instancias sintéticas a partir de las dimensiones adoptadas.}
 \label{tab:parametros}
 \end{table}
 
@@ -38,19 +37,19 @@ enunciado y por este proyecto.}
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.0cm}}
 \toprule
-Punto & Enunciado / informe anterior & Repositorio del curso y supuesto adoptado & Si la profesora decide otra cosa \\
+Punto & Enunciado / informe anterior & Repositorio del curso y supuesto adoptado & Efecto de cambiar el supuesto \\
 \midrule
 Categorías & Rol, Estrategia, Formato, Verificación, Recordatorio. & Rol, Estrategia, Formato, Estilo, Cierre (Cierre funde Verificación y Recordatorio). Se conserva el significado del Word y se usan los nombres operativos. & Solo cambian nombres. \\
 Conteo de consultas & Sin memoria en la fórmula de rondas. & Caché por configuración, instancia, semilla y modelo: lo ya generado no se vuelve a pagar. Adoptamos el conteo con memoria. & Para cobrar repeticiones habría que cambiar \codigo{Consultas}. \\
-Respuestas & Instancias sintéticas; GPU. & El oráculo del curso genera respuestas con un modelo real y las califica con verificadores. Para comparar métodos usamos el simulador en CPU. & La sección~\ref{sec:ejecucion} documenta el ensayo de búsqueda local en Colab. Si se exige comparar métodos con el oráculo real, repetir allí las campañas. \\
+Respuestas & Instancias sintéticas; GPU. & El oráculo del curso genera respuestas con un modelo real y las califica con verificadores. Para comparar métodos usamos el simulador en CPU. & Comparar métodos con el modelo real requiere nuevas campañas. La sección~\ref{sec:ensayo-gpu} presenta el ensayo con búsqueda local. \\
 $n_r=n_02^r$ & Desde la ronda en que $n_02^r>n$ se piden más instancias de las que hay. & $t_r=\min(n,n_02^r)$. & --- \\
-Búsqueda local & «$\sum k_i$ evaluaciones por pasada», $O(Ik_{\max}n_0)$. & Evaluaciones de configuraciones de $m$ instancias; con memoria, a lo sumo $S$ nuevas por pasada; $m=n$ como aconseja el cuaderno. & Cambiar \codigo{m\_local} (en la demo, el campo avanzado). \\
+Búsqueda local & «$\sum k_i$ evaluaciones por pasada», $O(Ik_{\max}n_0)$. & Evaluaciones de configuraciones de $m$ instancias; con memoria, a lo sumo $S$ nuevas por pasada; $m=n$ como aconseja el cuaderno. & El parámetro \codigo{m\_local} cambia el tamaño de la muestra. \\
 Uniforme: $B=Cm$ & Solo si $C$ divide a $B$ y $B\le Cn$. & $m=\min(n,\lfloor B/C\rfloor)$; con $B<C$ no hay ganador. & --- \\
-Reducción «isomórfica» con $B$ & $B$ cuenta consultas y $k$ subconjuntos; reglas cubiertas no es instancias con todas sus reglas cumplidas; con $d$ fijo la fuerza bruta es polinomial. & El repositorio no trata la reducción. Demostramos versiones generalizadas (sección~\ref{sec:reduccion}). & Pedir qué versión exige. \\
+Reducción «isomórfica» con $B$ & $B$ cuenta consultas y $k$ subconjuntos; reglas cubiertas no es instancias con todas sus reglas cumplidas; con $d$ fijo la fuerza bruta es polinomial. & El repositorio no trata la reducción. Demostramos versiones generalizadas (sección~\ref{sec:reduccion}). & Con $d$ fijo, la búsqueda exhaustiva es polinomial. \\
 \bottomrule
 \end{tabularx}
 \caption{Otras diferencias entre el enunciado, el informe anterior y el repositorio del curso, y supuestos
-adoptados. Deben confirmarse con la docente; no modificamos el enunciado en silencio. Si cambia un valor,
+adoptados. Si se modifican los parámetros,
 basta editar las constantes de \codigo{src/proyecto\_ada.py} (\codigo{K\_BASE}, \codigo{N\_BASE},
 \codigo{N\_RESERVA}, \codigo{PRESUPUESTOS\_COMPARACION}) y regenerar con \codigo{bash scripts/reproducir.sh}.}
 \label{tab:supuestos}

@@ -1,102 +1,23 @@
-\section{Cómo ejecutar y verificar}\label{sec:ejecucion}
+\section{Reproducción y verificación}\label{sec:ejecucion}
 
-\subsection{Desde un clon limpio}
-\begin{sloppypar}
-
-Todas las órdenes se ejecutan desde la raíz del repositorio. Se necesitan Python 3.13 (las pruebas usan
-solo la biblioteca estándar), las dependencias de \codigo{requirements.txt} (Matplotlib para las figuras;
-nbclient, nbformat e ipykernel para ejecutar el cuaderno en las pruebas) y, para compilar el PDF, TeX Live con
-\codigo{latexmk}, \codigo{texlive-latex-extra}, \codigo{texlive-lang-spanish} y \codigo{texlive-science}.
+Las órdenes se ejecutan desde la raíz del repositorio. La reproducción requiere Python 3.13 y las
+dependencias de \codigo{requirements.txt}. La compilación del PDF requiere \codigo{latexmk} y los
+paquetes de TeX Live \codigo{texlive-latex-extra}, \codigo{texlive-lang-spanish} y \codigo{texlive-science}.
 
 \begin{enumerate}
-\item \codigo{git clone https://github.com/jucastellanosv-stack/proyecto-oraculo-ada.git} y
-\codigo{cd proyecto-oraculo-ada}.
-\item \codigo{python3 -m pip install -r requirements.txt}.
-\item \codigo{bash scripts/reproducir.sh --sin-experimentos}: ejecuta las pruebas, regenera las tablas desde los
-CSV incluidos, compila este informe, verifica el cuaderno y lo ejecuta en un kernel nuevo. Es la forma de
-compilar con los resultados incluidos. Sin el argumento, repite además las dos campañas (unos 2,5 minutos de
-CPU) y sobrescribe \codigo{resultados/}.
+\item Instalar las dependencias con \codigo{python3 -m pip install -r requirements.txt}.
+\item Ejecutar \codigo{bash scripts/reproducir.sh --sin-experimentos} para correr las comprobaciones,
+regenerar las tablas desde los CSV versionados y compilar el PDF. Al omitir
+\codigo{--sin-experimentos}, el guion ejecuta también las dos campañas en CPU y actualiza
+\codigo{resultados/}. Guardar antes una copia de esa carpeta permite comparar corridas.
 \end{enumerate}
 
-Cada paso también puede ejecutarse por separado:
+\paragraph{Verificación de resultados.} \codigo{pruebas/validar.py} ejecuta
+\NumComprobaciones{} comprobaciones del simulador. \codigo{pruebas/probar\_heuristicas\_oraculo.py}
+contrasta Local y Rondas con un oráculo simulado de la misma interfaz.
+\codigo{pruebas/comparar\_campanas.py} recibe las carpetas de resultados anterior y nueva, compara
+los CSV excluyendo los tiempos y verifica el cotejo histórico.
 
-\begin{enumerate}[resume]
-\item \codigo{python3 -B pruebas/validar.py}: \NumComprobaciones{} comprobaciones (empates, presupuesto
-insuficiente en cada método, primera muestra impagable, muestras de distinto tamaño, candidatas impares,
-reutilización, registro $m_c$, coincidencia de óptimos, cotas, tablas de rondas, cifras del repositorio,
-reducciones y ejes de las figuras). Debe terminar con «\NumComprobaciones/\NumComprobaciones».
-\item \codigo{python3 -B pruebas/probar\_heuristicas\_oraculo.py}: comprueba la celda del oráculo real contra
-un oráculo simulado de la misma interfaz.
-\item \codigo{python3 -B src/proyecto\_ada.py resultados} y \codigo{python3 -B src/proyecto\_ada.py
-resultados/anterior anterior}: corren la campaña principal y la de cotejo y escriben
-\codigo{experimentos.csv}, \codigo{resumen\_promedios.csv}, \codigo{entorno.json} y las seis figuras.
-\codigo{python3 -B src/proyecto\_ada.py resultados --solo-figuras} vuelve a dibujar sin repetir la campaña.
-\item \codigo{python3 -B pruebas/comparar\_campanas.py ANTES resultados}: compara dos juegos de CSV sin las
-columnas de tiempo.
-\item \codigo{python3 -B src/tablas\_informe.py resultados informe/fuente/tablas}: regenera las tablas, las
-cifras citadas (\codigo{cifras.tex}) y el cotejo.
-\item \codigo{python3 -B src/armar\_informe.py}: copia las figuras a \codigo{informe/figuras/}, comprueba que
-existan todos los archivos citados, escribe \codigo{informe/informe\_autonomo.tex} (un solo archivo con
-secciones, tablas y cifras insertadas) y compila \codigo{informe/informe-algoritmos.pdf}. Con
-\codigo{--sin-compilar} solo prepara los archivos.
-\item \codigo{python3 -B scripts/generar\_cuaderno.py --verificar} y \codigo{python3 -B
-pruebas/probar\_cuaderno.py}: comprueban que el código integrado en el cuaderno sea idéntico al del
-repositorio y ejecutan sus celdas en un kernel nuevo.
-\end{enumerate}
-
-\paragraph{Overleaf.} Subir la carpeta \codigo{informe/} comprimida (con \codigo{informe.tex},
-\codigo{secciones/}, \codigo{fuente/tablas/} y \codigo{figuras/}) mediante \emph{Nuevo proyecto $\to$ Subir
-proyecto}, o subir solo \codigo{informe\_autonomo.tex} y las seis figuras \codigo{fig*.png} a la misma carpeta.
-Compilar con pdf\LaTeX.
-\end{sloppypar}
-
-\subsection{Demostración en Google Colab}
-
-Abrir la \href{https://colab.research.google.com/github/jucastellanosv-stack/proyecto-oraculo-ada/blob/main/notebooks/Prueba_Proyecto_ADA.ipynb}{demostración en Colab} para ver el simulador y el ensayo con el modelo real.
-El archivo se llama \codigo{Prueba\_Proyecto\_ADA.ipynb}. Para acceder al repositorio privado, autorizar en Colab una cuenta
-de GitHub con acceso mediante la opción «Incluir repositorios privados». También se puede obtener el
-archivo del equipo y abrirlo en Colab desde «Archivo \(\to\) Subir cuaderno».
-
-\paragraph{Simulador en CPU.} Ejecutar «Preparar el entorno en CPU» y luego «Demostración en vivo».
-El formulario permite variar $B$, $n$, la semilla, las opciones de cada ranura y los métodos. La salida
-incluye una tabla de resultados descargable en CSV y gráficas en PNG. La celda «Caso pequeño editable»
-reproduce el ejemplo de la tabla~\ref{tab:ejemplo}. La campaña principal y el cotejo histórico se realizaron
-en CPU con el simulador. Para repetirlos, marcar \codigo{ejecutar\_campanas} en «Reproducir los experimentos».
-El generador y las pruebas automáticas usan el cuaderno original \codigo{Proyecto\_ADA\_Colab.ipynb}.
-
-\paragraph{Búsqueda local con el modelo real.} Elegir un entorno con GPU T4 y conectar. Marcar la casilla
-de «GPU 1. Preparar la sesión» y ejecutar la celda. Cuando aparezca «Preparación lista», reiniciar la sesión
-desde el menú «Entorno de ejecución» y ejecutar «GPU 2. Cargar el modelo del curso» y «GPU 3. Probar la
-búsqueda del equipo», en ese orden.
-
-\paragraph{Evidencia del equipo.} En Colab se evaluaron dos configuraciones sobre las primeras dos
-preguntas de búsqueda. Con $B=4$, se consumieron las cuatro consultas y el estado fue
-\codigo{presupuesto\_agotado}. La transcripción guardada en el cuaderno registra una Tesla T4 y una
-mejor precisión de búsqueda de 0,0\,\% en esas dos preguntas. Las barras de progreso muestran
-\codigo{00:25} y \codigo{00:20}, con $12{,}62$ y $10{,}45$ segundos por instancia, respectivamente.
-La evidencia en GPU se limita a la búsqueda local sobre ese lote. Las pruebas automáticas de Local
-y Rondas usan un oráculo simulado de la misma interfaz.
-
-\subsection{Rúbrica y evidencia}
-
-El enunciado pide al menos tres de las cuatro técnicas; el proyecto cubre las cuatro: exacto con poda
-(sección~\ref{sec:exacta}), rondas (sección~\ref{sec:rondas}), búsqueda local (sección~\ref{sec:local}) y reparto
-uniforme frente a adaptativo (secciones~\ref{sec:reparto} y~\ref{sec:mismoB}).
-
-\begin{table}[H]
-\centering\scriptsize
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.1cm}c>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.2cm}}
-\toprule
-Componente & Peso & Dónde se verifica en el informe & Archivos y pruebas \\
-\midrule
-Formalización ($n$, entrada, salida, objetivo) & 10\,\% & Sección~\ref{sec:formalizacion} (tamaño de entrada $C$ y $n$, contrato, cuatro precisiones, cuatro unidades de costo); tabla~\ref{tab:parametros}. & \codigo{validar.py} pruebas 1, 4 y primera muestra; caso pequeño del cuaderno. \\
-Deducción formal de la eficiencia del exacto & 15\,\% & Sección~\ref{sec:eficiencia-exacta}: $Q=\sum_c\sum_j1=Cn$, cotas de tiempo $\Theta(Cn)$, $Q=Hn\le Cn$, $A\le n\sum P_\ell$, casos favorable y sin poda; corrección de la poda (lema~\ref{lem:incompatible}, proposiciones~\ref{prop:cota} y~\ref{prop:poda}, invariante~\ref{inv:recorrido}). & \codigo{validar.py} pruebas 3, 11, 12, 13; tabla~\ref{tab:casos-poda}. \\
-Heurística o aproximación: diseño, eficiencia y cota & 15\,\% & Secciones~\ref{sec:rondas} ($Q=\sum a_r(t_r-t_{r-1})$, $\Theta(Cn_0\log C)$), \ref{sec:local} ($Q\le\min(B,m\min(C,1+LS))$, óptimo local) y \ref{sec:reparto} ($Q=Cm$, cota aditiva de la proposición~\ref{prop:aditiva}, calidad frente al óptimo); NP-dureza en la sección~\ref{sec:reduccion}. & \codigo{validar.py} pruebas 5--10, 14, 16, 16d; tablas~\ref{tab:calidad} y~\ref{tab:calidad-B}. \\
-Validación experimental & 15\,\% & Sección~\ref{sec:experimentos}: cinco $n$ crecientes, mediana de tres cronometrajes, relojes separados, ajuste $C(\alpha+\beta n)$, tabla~\ref{tab:teoria-n}, figuras~\ref{fig:tiempo-n}--\ref{fig:presupuesto}. & \codigo{resultados/*.csv}, \codigo{comparar\_campanas.py}, \codigo{tablas\_informe.py}. \\
-Sustentación & 45\,\% & Demostración en vivo de la sección~\ref{sec:ejecucion}; deducciones, trazas y tablas de las secciones~\ref{sec:exacta} a~\ref{sec:reparto} para explicar sin notas. & \codigo{Prueba\_Proyecto\_ADA.ipynb} y \codigo{probar\_cuaderno.py}. \\
-\bottomrule
-\end{tabularx}
-\caption{Correspondencia entre la rúbrica del enunciado y la evidencia.}
-\label{tab:rubrica}
-\end{table}
+\paragraph{Generación del informe.} \codigo{src/tablas\_informe.py} regenera las tablas y cifras desde los
+CSV. \codigo{src/armar\_informe.py} verifica las dependencias de la fuente \LaTeX{} y compila
+\codigo{informe/informe-algoritmos.pdf}. Con \codigo{--sin-compilar} prepara la fuente y las figuras.

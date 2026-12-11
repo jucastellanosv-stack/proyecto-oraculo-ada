@@ -288,3 +288,17 @@ seleccionados coinciden al redondeo publicado: consultas, revisiones de la poda,
 reserva, la brecha de $C=72$, la variante de temperatura y el escenario de 3\,840. Esto indica que la
 reconstrucción se comporta como el código original en los casos reportados, aunque no prueba que sea
 idéntica. Los 20 tiempos no se comparan porque dependen de la máquina.
+
+\subsection{Ensayo de búsqueda local con el modelo real}\label{sec:ensayo-gpu}
+
+El equipo ejecutó la búsqueda local en Colab con una GPU Tesla T4 y el modelo del oráculo del curso.
+Se evaluaron dos configuraciones sobre las mismas dos preguntas de búsqueda. Se consumieron las cuatro
+consultas del presupuesto $B=4$ y la ejecución terminó con el estado \codigo{presupuesto\_agotado}.
+La mejor precisión observada en ese lote fue 0,0\,\%. Las dos barras de evaluación registraron
+\codigo{00:25} y \codigo{00:20}, con $12{,}62$ y $10{,}45$ segundos por instancia, respectivamente.
+El ensayo solo abarcó la búsqueda local sobre esas dos preguntas. Las campañas comparativas de esta
+sección se realizaron en CPU con el simulador.
+
+La transcripción de la salida está en el cuaderno
+\href{https://github.com/jucastellanosv-stack/proyecto-oraculo-ada/blob/main/notebooks/Prueba_Proyecto_ADA.ipynb}
+{\codigo{Prueba\_Proyecto\_ADA.ipynb}}.

@@ -1,52 +1,15 @@
 \section{Anexo: uso de inteligencia artificial}\label{sec:ia}
 
-Registramos qué herramientas se usaron, para qué, qué contenido se incorporó y cómo se comprobó. Las
-mediciones se guardaron en los CSV; las tablas experimentales y las cifras citadas se derivan de ellos con
-\codigo{tablas\_informe.py}.
+El equipo usó ChatGPT para redactar los encargos de revisión. Claude Code y Codex apoyaron la
+reconstrucción del simulador, la revisión de los algoritmos y sus cotas, la implementación de pruebas y
+la preparación del informe. Los resultados incluidos proceden de ejecuciones registradas. Los CSV
+y el script \codigo{src/tablas\_informe.py} permiten reconstruir las tablas experimentales.
 
-\begin{table}[H]
-\centering\scriptsize
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
-\toprule
-Herramienta & Propósito & Qué se incorporó & Cómo se comprobó \\
-\midrule
-ChatGPT & Redactar el prompt de revisión anterior y decidir qué archivos correspondían al informe. & El encargo de la subsección~\ref{sec:prompts}. & El equipo revisó que el prompt cubriera la rúbrica del enunciado. \\
-Claude (Claude Code), versión anterior & Revisión técnica: reconstruir el código ausente, validar, correr experimentos, redactar el informe, contrastar revisiones de Codex y rehacer el proyecto con la estructura del repositorio del curso. & \codigo{proyecto\_ada.py}, \codigo{validar.py}, \codigo{tablas\_informe.py}, \codigo{heuristicas\_oraculo.py}, el cuaderno y el informe anterior. & 74 comprobaciones de \codigo{validar.py}; cotejo de 56/56 cifras con el PDF anterior; lectura del código y los datos del repositorio. \\
-Codex (GPT-6.2-Astra, esfuerzo alto), versión anterior & Cuatro revisiones independientes, por encargo de Claude. & Observaciones aceptadas tras verificarlas: saldo de \textsc{Local} antes de evaluar, reducciones, registro $m_c$, precisiones, conteos, pseudocódigo, pies de figura y procedencia del repositorio. & Cada observación se reprodujo contra el PDF o con una prueba en \codigo{validar.py} antes de aplicarla. \\
-Claude (Claude Code), esta revisión & Coordinar y revisar a partir del prompt de la subsección~\ref{sec:prompts}: leer las fuentes, planear, redactar encargos para Codex, revisar cada diff y ejecutar las pruebas que el entorno aislado de Codex no permitía. A pedido del equipo, escribió la fuente \LaTeX{} de este informe y \codigo{armar\_informe.py}, y completó la verificación del bloque de experimentos cuando Codex agotó su cuota de uso. & Fuente \LaTeX{} completa (secciones, anexos, tabla de parámetros, cota aditiva de la proposición~\ref{prop:aditiva}, rúbrica), \codigo{armar\_informe.py}, tablas de calidad y ajuste afín en \codigo{tablas\_informe.py}, prueba del caso favorable de la poda. & Prueba real del cuaderno con nbclient en un kernel nuevo; comparación de los CSV regenerados (445 y 300 filas idénticas fuera del tiempo); comprobación por fuerza bruta de la cota aditiva en 13\,586 casos; verificación de las cifras citadas con el código; revisión visual de las figuras y del PDF compilado. \\
-Codex (GPT-6.2-Astra, esfuerzo alto), esta revisión & Implementación por encargo de Claude, mediante el complemento \codigo{codex-companion} con permiso de escritura en el árbol de trabajo. Bloque A+B: corregir la muestra sin ganador, los ejes de las figuras 3 y 6 y la dependencia de ipywidgets; rehacer la demostración de Colab y crear su prueba. Bloque C: separar relojes, tabla de teoría frente a $n$, \codigo{comparar\_campanas.py}, regenerar campañas y retocar el cuaderno. Un encargo para reconstruir el \LaTeX{} se canceló a pedido del equipo. & Los cambios de \codigo{src/}, \codigo{pruebas/}, \codigo{scripts/}, \codigo{notebooks/} y \codigo{resultados/} de los bloques A+B y C. & Claude revisó cada diff y ejecutó \codigo{validar.py}, \codigo{probar\_heuristicas\_oraculo.py}, \codigo{generar\_cuaderno.py --verificar} y \codigo{probar\_cuaderno.py}. Codex no pudo escribir en \codigo{.git} ni abrir el kernel desde su entorno aislado; esos pasos los ejecutó Claude. \\
-\bottomrule
-\end{tabularx}
-\caption{Uso de inteligencia artificial.}
-\label{tab:ia}
-\end{table}
+Juan Fernando Castellanos Villa ejecutó pruebas del repositorio, comprobó el cuaderno en Colab y
+revisó el informe. Juan David Carvajal revisó los pseudocódigos y las deducciones de eficiencia.
+Las observaciones de las herramientas se contrastaron con el código, las pruebas y los datos antes
+de incorporarse.
 
-\paragraph{Uso y verificación por parte del equipo.} Cada integrante comprobó una parte distinta de lo que
-produjeron las herramientas:
-\begin{itemize}
-\item \textbf{Juan Fernando Castellanos Villa} ejecutó las pruebas del repositorio, probó la demostración del
-cuaderno en Google Colab y revisó el informe.
-\item \textbf{Juan David Carvajal} revisó los pseudocódigos de los algoritmos y las deducciones de eficiencia.
-\item \textbf{Qué no se incorporó.} El equipo usó la inteligencia artificial para generar varias propuestas
-alternativas y escogió la que consideró mejor; las demás propuestas no se incorporaron a la entrega.
-\end{itemize}
-
-\subsection{Prompts usados}\label{sec:prompts}
-
-\paragraph{ChatGPT (paráfrasis reconstruida, no texto literal).} «Ayúdame a redactar un prompt para que una
-IA revise y actualice nuestro proyecto de Análisis y Diseño de Algoritmos sobre configuraciones de prompts
-con presupuesto limitado, y dime qué archivos del paquete (código, cuaderno, \LaTeX{} y CSV) corresponden al
-informe». Si el equipo conserva el texto exacto, debe reemplazar esta paráfrasis.
-
-\paragraph{Prompt del equipo para la versión anterior.} Texto literal transcrito del informe anterior; se
-conservan las palabras, no la tipografía. Archivo: \codigo{informe/anexos/}\allowbreak\codigo{prompt\_equipo\_anterior.txt}.
-
-\input{fuente/anexos/prompt_equipo_anterior}
-
-\paragraph{Prompt del equipo para esta revisión.} Texto literal, guardado en
-\codigo{informe/anexos/}\allowbreak\codigo{prompt\_equipo\_revision.txt}. Además se pidió usar Codex con el modelo GPT-6.2-Astra y
-esfuerzo alto. Los encargos de Claude a Codex derivaron de este texto: cada uno nombró los archivos, el
-resultado esperado y las pruebas de aceptación.
-
-\input{fuente/anexos/prompt_equipo_revision}
+Los textos completos se conservan en
+\href{https://github.com/jucastellanosv-stack/proyecto-oraculo-ada/tree/main/informe/anexos}
+{\codigo{informe/anexos/}}.

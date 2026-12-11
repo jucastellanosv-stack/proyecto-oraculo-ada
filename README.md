@@ -6,7 +6,7 @@
 
 Juan Fernando Castellanos Villa y Juan David Carvajal
 
-[Informe (PDF)](informe/informe-algoritmos.pdf) · [Fuente LaTeX](informe/informe.tex) · [Cuaderno original del simulador](notebooks/Proyecto_ADA_Colab.ipynb) · [Resultados](resultados/)
+[Informe técnico (PDF)](informe/informe-algoritmos.pdf) · [Fuente LaTeX](informe/informe.tex) · [Cuaderno original del simulador](notebooks/Proyecto_ADA_Colab.ipynb) · [Resultados](resultados/)
 
 ## Problema y métodos
 
@@ -75,7 +75,7 @@ Las pruebas automáticas ejecutan el cuaderno original en Jupyter/IPython local 
 
 | Ruta | Contenido |
 | --- | --- |
-| [informe/](informe/) | `informe.tex` y `secciones/` (fuente editable), `informe_autonomo.tex` (un solo archivo para Overleaf), tablas y cifras generadas en `fuente/`, figuras y PDF compilado. |
+| [informe/](informe/) | Informe técnico en PDF, fuente LaTeX (`informe.tex` y `secciones/`), tablas y figuras. |
 | [src/](src/) | Simulador y algoritmos (`proyecto_ada.py`), demostración de Colab, adaptador para el oráculo del curso, generación de tablas y compilación del informe (`armar_informe.py`). |
 | [pruebas/](pruebas/) | Comprobaciones del simulador, de las heurísticas del oráculo, del cuaderno y comparación de campañas. |
 | [resultados/](resultados/) | CSV de corridas y promedios, entorno y relojes, seis figuras y cotejo con el informe anterior. |

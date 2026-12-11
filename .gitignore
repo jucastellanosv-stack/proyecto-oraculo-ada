@@ -10,3 +10,4 @@ entrega.json
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+/informe/informe_autonomo.tex
